@@ -9,7 +9,7 @@
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Inter, system-ui, sans-serif; transition: background .2s, color .2s; }
+  body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, sans-serif; transition: background .2s, color .2s; }
   body[data-bg="modern-dark"] { background: radial-gradient(900px 500px at 10% 0, #12284a, transparent 70%), #060e1b; color: #f7fbff; }
   body[data-bg="modern-light"] { background: #eaf0f7; color: #0f1f33; }
   body[data-bg="solid-dark"] { background: #0b0f14; color: #e8edf3; }
@@ -87,7 +87,7 @@
           if (service === "open_cover") { e.attributes.current_position = 100; e.state = "open"; }
           if (service === "close_cover") { e.attributes.current_position = 0; e.state = "closed"; }
           if (service === "set_temperature") e.attributes.temperature = data.temperature;
-          if (service === "set_hvac_mode") e.state = data.hvac_mode;
+          if (service === "set_hvac_mode") { e.state = data.hvac_mode; e.attributes.hvac_action = { off: "off", heat: "heating", cool: "cooling" }[data.hvac_mode] || "idle"; }
           if (service === "set_preset_mode") e.attributes.preset_mode = data.preset_mode;
         }
         push();
@@ -97,12 +97,12 @@
   function push() { const h = hass(); cards.forEach((c) => { c.hass = h; }); }
 
   const defs = [
-    ["g-light", "smart-pro-light-card", { entity: "light.saloni", icon: "💡" }],
-    ["g-light", "smart-pro-light-card", { entity: "light.dimmer", icon: "✨" }],
-    ["g-light", "smart-pro-light-card", { entity: "switch.exterior", icon: "🏡" }],
-    ["g-cover", "smart-pro-cover-card", { entity: "cover.saloni" }],
+    ["g-light", "smart-pro-light-card", { entity: "light.saloni" }],
+    ["g-light", "smart-pro-light-card", { entity: "light.dimmer" }],
+    ["g-light", "smart-pro-light-card", { entity: "switch.exterior" }],
+    ["g-cover", "smart-pro-cover-card", { entity: "cover.saloni", expanded: true }],
     ["g-cover", "smart-pro-cover-card", { entity: "cover.ypnodomatio" }],
-    ["g-climate", "smart-pro-thermostat-card", { entity: "climate.saloni" }],
+    ["g-climate", "smart-pro-thermostat-card", { entity: "climate.saloni", name: "Κλιματιστικό σαλονιού" }],
     ["g-climate", "smart-pro-thermostat-card", { entity: "climate.ypno" }]
   ];
 

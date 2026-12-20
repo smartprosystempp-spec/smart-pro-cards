@@ -1,5 +1,6 @@
 /* Smart Pro Cards — thermostat card (μεταφορά από 0.1.0-alpha.10) */
 import { VERSION } from "../core/version.js";
+import { resolveTheme, toneRgb, iconHtml, styleTag, svg } from "../core/theme.js";
 
 export class SmartProThermostatCard extends HTMLElement {
   constructor() {
@@ -30,7 +31,7 @@ export class SmartProThermostatCard extends HTMLElement {
 
     this._config = {
       name: "",
-      icon: "mdi:thermostat",
+      icon: "",
       density: "compact",
       show_humidity: true,
       show_presets: true,
@@ -288,7 +289,7 @@ export class SmartProThermostatCard extends HTMLElement {
     const step = this._temperatureStep();
     const decimals =
       step < 1 || Math.abs(Number(value) % 1) > 0.001 ? 1 : 0;
-    const formatted = Number(value).toFixed(decimals);
+    const formatted = Number(value).toFixed(decimals).replace(".", ",");
 
     return includeUnit ? `${formatted}${this._unit()}` : formatted;
   }
@@ -687,872 +688,103 @@ export class SmartProThermostatCard extends HTMLElement {
       .replaceAll("'", "&#039;");
   }
 
+
   _render() {
     if (!this.shadowRoot || !this._config) {
       return;
     }
 
+    const { style, mode: themeMode, density } = resolveTheme(this._config, this._hass);
     const unavailable = this._isUnavailable();
-    const entity = this._entity();
     const hasSource = this._isHelperMode()
       ? Boolean(this._state(this._config.current_temperature_entity))
-      : Boolean(entity);
-    const currentTemperature = this._currentTemperature();
+      : Boolean(this._entity());
+    const current = this._currentTemperature();
     const target = this._target();
     const humidity = this._humidity();
     const mode = this._hvacMode();
     const modes = this._hvacModes();
     const presets = this._presetModes();
-    const activePreset = this._isHelperMode()
-      ? ""
-      : String(this._attributes().preset_mode || "");
+    const activePreset = this._isHelperMode() ? "" : String(this._attributes().preset_mode || "");
     const boilerIsOn = this._boilerIsOn();
     const ecoPauseIsOn = this._ecoPauseIsOn();
     const name = this._displayName();
-    const tone = this._tone();
-    const targetText = this._formatTarget(target);
-    const currentText = this._formatTemperature(currentTemperature);
-    const progress = this._dialProgress();
-
+    const toneKey = this._tone();
+    const short = (text) => String(text).replace("°C", "°");
+    const targetText = short(this._formatTarget(target));
+    const currentText = short(this._formatTemperature(current));
     const statusText = !hasSource
       ? "Φόρτωση…"
       : unavailable
         ? "Μη διαθέσιμο"
         : ecoPauseIsOn
-          ? `Eco Pause · Στόχος ${targetText}`
-          : `${this._actionLabel()} · Στόχος ${targetText}`;
+          ? `Eco Pause · στόχος ${targetText}`
+          : `${this._actionLabel()} · στόχος ${targetText}`;
+
+    const toneLetter = { heat: "o", "heat-idle": "o", cool: "b", "cool-idle": "b", dry: "p", fan: "t" }[toneKey] || "b";
+    const tone = toneRgb(toneLetter, style, themeMode);
+    const isOn = Boolean(mode) && mode !== "off" && !unavailable;
+    const autoIcon = { heat: "flame", "heat-idle": "flame", cool: "snow", "cool-idle": "snow", dry: "drop", fan: "fan" }[toneKey] || "thermo";
+    const compact = density === "ultra-compact";
+    const expanded = this._expanded && !compact;
+    const dis = unavailable ? "disabled" : "";
+    const e = (v) => this._escape(v);
+
+    const facts = [];
+    facts.push(["Κατάσταση", this._actionLabel()]);
+    if (this._config.show_humidity && humidity !== null) facts.push(["Υγρασία", `${Math.round(humidity)}%`]);
+    if (activePreset && !(this._config.show_presets && presets.length)) facts.push(["Σενάριο", this._presetLabel(activePreset)]);
+    if (this._config.boiler_entity) facts.push(["Boiler", boilerIsOn ? "Ενεργό" : "Ανενεργό"]);
+    if (this._config.eco_pause_entity) facts.push(["Eco Pause", ecoPauseIsOn ? "Ενεργό" : "Ανενεργό"]);
 
     this.shadowRoot.innerHTML = `
-      <style>
-        :host {
-          --sp-climate-bg: rgba(13, 25, 48, 0.92);
-          --sp-climate-border: rgba(144, 176, 220, 0.18);
-          --sp-climate-text: #f7fbff;
-          --sp-climate-muted: #91a2b9;
-          --sp-climate-heat: #ffad4d;
-          --sp-climate-cool: #49d7ff;
-          --sp-climate-dry: #c897ff;
-          --sp-climate-fan: #6ee7c8;
-          --sp-climate-neutral: #91a2b9;
-          --sp-climate-tone: var(--sp-climate-neutral);
-          --sp-climate-tone-soft: rgba(145, 162, 185, 0.12);
-
-          display: block;
-          font-family:
-            Inter,
-            system-ui,
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            sans-serif;
-        }
-
-        button {
-          font: inherit;
-        }
-
-        .card[data-tone="heat"],
-        .card[data-tone="heat-idle"] {
-          --sp-climate-tone: var(--sp-climate-heat);
-          --sp-climate-tone-soft: rgba(255, 173, 77, 0.15);
-        }
-
-        .card[data-tone="cool"],
-        .card[data-tone="cool-idle"] {
-          --sp-climate-tone: var(--sp-climate-cool);
-          --sp-climate-tone-soft: rgba(73, 215, 255, 0.15);
-        }
-
-        .card[data-tone="dry"] {
-          --sp-climate-tone: var(--sp-climate-dry);
-          --sp-climate-tone-soft: rgba(200, 151, 255, 0.15);
-        }
-
-        .card[data-tone="fan"] {
-          --sp-climate-tone: var(--sp-climate-fan);
-          --sp-climate-tone-soft: rgba(110, 231, 200, 0.14);
-        }
-
-        .card[data-tone="off"] {
-          --sp-climate-tone: #77869a;
-          --sp-climate-tone-soft: rgba(119, 134, 154, 0.10);
-        }
-
-        .card {
-          position: relative;
-          overflow: hidden;
-          border: 1px solid var(--sp-climate-border);
-          border-radius: 20px;
-          background:
-            radial-gradient(
-              circle at 88% 10%,
-              var(--sp-climate-tone-soft),
-              transparent 36%
-            ),
-            linear-gradient(
-              145deg,
-              rgba(255, 255, 255, 0.035),
-              transparent 48%
-            ),
-            var(--sp-climate-bg);
-          box-shadow: 0 16px 38px rgba(0, 0, 0, 0.28);
-          color: var(--sp-climate-text);
-          transition:
-            border-color 160ms ease,
-            background 160ms ease,
-            box-shadow 160ms ease;
-        }
-
-        .card.is-active {
-          border-color: color-mix(
-            in srgb,
-            var(--sp-climate-tone) 42%,
-            transparent
-          );
-          box-shadow:
-            0 16px 38px rgba(0, 0, 0, 0.28),
-            0 0 30px color-mix(
-              in srgb,
-              var(--sp-climate-tone) 11%,
-              transparent
-            );
-        }
-
-        .card.is-unavailable {
-          opacity: 0.58;
-        }
-
-        .summary {
-          display: grid;
-          grid-template-columns: auto minmax(0, 1fr) auto;
-          align-items: center;
-          gap: 13px;
-          min-height: 82px;
-          padding: 14px 15px;
-          cursor: pointer;
-          user-select: none;
-          -webkit-tap-highlight-color: transparent;
-        }
-
-        .summary:hover:not(.disabled) {
-          background: rgba(255, 255, 255, 0.022);
-        }
-
-        .summary.disabled {
-          cursor: not-allowed;
-        }
-
-        .summary:focus-visible,
-        .temperature-button:focus-visible,
-        .mode-button:focus-visible,
-        .preset-button:focus-visible {
-          outline: 2px solid var(--sp-climate-tone);
-          outline-offset: 2px;
-        }
-
-        .icon-tile {
-          position: relative;
-          display: grid;
-          place-items: center;
-          width: 50px;
-          height: 50px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 16px;
-          background: rgba(255, 255, 255, 0.05);
-          color: var(--sp-climate-tone);
-        }
-
-        .icon-tile::after {
-          content: "";
-          position: absolute;
-          width: 7px;
-          height: 7px;
-          right: 5px;
-          bottom: 5px;
-          border: 2px solid var(--sp-climate-bg);
-          border-radius: 999px;
-          background: var(--sp-climate-tone);
-          box-shadow: 0 0 12px var(--sp-climate-tone);
-        }
-
-        ha-icon {
-          width: 25px;
-          height: 25px;
-        }
-
-        .summary-content {
-          min-width: 0;
-        }
-
-        .name-line {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          min-width: 0;
-        }
-
-        .name {
-          overflow: hidden;
-          color: var(--sp-climate-text);
-          font-size: 14px;
-          font-weight: 780;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .mode-badge {
-          flex: 0 0 auto;
-          max-width: 98px;
-          overflow: hidden;
-          padding: 4px 7px;
-          border: 1px solid color-mix(
-            in srgb,
-            var(--sp-climate-tone) 32%,
-            transparent
-          );
-          border-radius: 999px;
-          background: var(--sp-climate-tone-soft);
-          color: var(--sp-climate-tone);
-          font-size: 9px;
-          font-weight: 820;
-          letter-spacing: 0.35px;
-          text-overflow: ellipsis;
-          text-transform: uppercase;
-          white-space: nowrap;
-        }
-
-        .status {
-          margin-top: 5px;
-          overflow: hidden;
-          color: var(--sp-climate-muted);
-          font-size: 11px;
-          font-weight: 650;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .current-block {
-          min-width: 72px;
-          text-align: right;
-        }
-
-        .current-temperature {
-          color: var(--sp-climate-text);
-          font-size: 24px;
-          font-weight: 850;
-          line-height: 1;
-          letter-spacing: -0.8px;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .current-caption {
-          margin-top: 5px;
-          color: var(--sp-climate-muted);
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          text-transform: uppercase;
-        }
-
-        .details {
-          display: grid;
-          gap: 15px;
-          padding: 14px 15px 16px;
-          border-top: 1px solid rgba(255, 255, 255, 0.055);
-        }
-
-        .temperature-stage {
-          display: grid;
-          grid-template-columns: 52px minmax(0, 1fr) 52px;
-          align-items: center;
-          gap: 11px;
-        }
-
-        .temperature-button {
-          display: grid;
-          place-items: center;
-          width: 52px;
-          height: 52px;
-          padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.09);
-          border-radius: 16px;
-          background: rgba(255, 255, 255, 0.045);
-          color: var(--sp-climate-text);
-          cursor: pointer;
-          font-size: 25px;
-          font-weight: 350;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .temperature-button:hover:not(:disabled) {
-          border-color: color-mix(
-            in srgb,
-            var(--sp-climate-tone) 40%,
-            transparent
-          );
-          background: var(--sp-climate-tone-soft);
-          color: var(--sp-climate-tone);
-        }
-
-        .temperature-button:active:not(:disabled) {
-          transform: scale(0.96);
-        }
-
-        .temperature-button:disabled {
-          cursor: not-allowed;
-          opacity: 0.4;
-        }
-
-        .dial {
-          position: relative;
-          display: grid;
-          place-items: center;
-          width: min(176px, 100%);
-          aspect-ratio: 1;
-          margin: 0 auto;
-        }
-
-        .dial-ring {
-          position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          background:
-            conic-gradient(
-              from 225deg,
-              var(--sp-climate-tone) 0deg,
-              var(--sp-climate-tone) var(--dial-progress),
-              rgba(255, 255, 255, 0.085) var(--dial-progress),
-              rgba(255, 255, 255, 0.085) 270deg,
-              transparent 270deg,
-              transparent 360deg
-            );
-          filter: drop-shadow(
-            0 0 13px
-            color-mix(
-              in srgb,
-              var(--sp-climate-tone) 18%,
-              transparent
-            )
-          );
-          -webkit-mask:
-            radial-gradient(
-              circle,
-              transparent 59%,
-              #000 60%,
-              #000 69%,
-              transparent 70%
-            );
-          mask:
-            radial-gradient(
-              circle,
-              transparent 59%,
-              #000 60%,
-              #000 69%,
-              transparent 70%
-            );
-        }
-
-        .dial-center {
-          position: relative;
-          z-index: 1;
-          display: grid;
-          place-items: center;
-          text-align: center;
-        }
-
-        .target-caption {
-          color: var(--sp-climate-muted);
-          font-size: 10px;
-          font-weight: 780;
-          letter-spacing: 0.7px;
-          text-transform: uppercase;
-        }
-
-        .target-temperature {
-          margin-top: 5px;
-          color: var(--sp-climate-text);
-          font-size: clamp(28px, 5vw, 42px);
-          font-weight: 900;
-          line-height: 1;
-          letter-spacing: -1.5px;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .dial-current {
-          margin-top: 7px;
-          color: var(--sp-climate-tone);
-          font-size: 11px;
-          font-weight: 750;
-        }
-
-        .facts {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-          gap: 8px;
-        }
-
-        .fact {
-          min-width: 0;
-          padding: 9px 10px;
-          border: 1px solid rgba(255, 255, 255, 0.065);
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.028);
-        }
-
-        .fact-label {
-          color: var(--sp-climate-muted);
-          font-size: 9px;
-          font-weight: 750;
-          letter-spacing: 0.45px;
-          text-transform: uppercase;
-        }
-
-        .fact-value {
-          margin-top: 4px;
-          overflow: hidden;
-          color: var(--sp-climate-text);
-          font-size: 12px;
-          font-weight: 760;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .section {
-          display: grid;
-          gap: 8px;
-        }
-
-        .section-title {
-          color: var(--sp-climate-muted);
-          font-size: 9px;
-          font-weight: 800;
-          letter-spacing: 0.65px;
-          text-transform: uppercase;
-        }
-
-        .button-list {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 7px;
-        }
-
-        .mode-button,
-        .preset-button {
-          min-height: 34px;
-          padding: 0 11px;
-          border: 1px solid rgba(255, 255, 255, 0.075);
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.035);
-          color: var(--sp-climate-muted);
-          cursor: pointer;
-          font-size: 10px;
-          font-weight: 760;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .mode-button:hover:not(:disabled),
-        .preset-button:hover:not(:disabled) {
-          color: var(--sp-climate-text);
-        }
-
-        .mode-button:active:not(:disabled),
-        .preset-button:active:not(:disabled) {
-          transform: scale(0.97);
-        }
-
-        .mode-button.active,
-        .preset-button.active {
-          border-color: color-mix(
-            in srgb,
-            var(--sp-climate-tone) 42%,
-            transparent
-          );
-          background: var(--sp-climate-tone-soft);
-          color: var(--sp-climate-tone);
-        }
-
-        .mode-button:disabled,
-        .preset-button:disabled {
-          cursor: not-allowed;
-          opacity: 0.42;
-        }
-
-        .version {
-          position: absolute;
-          right: 9px;
-          bottom: 3px;
-          color: rgba(145, 162, 185, 0.30);
-          font-size: 8px;
-          pointer-events: none;
-        }
-
-        .card[data-density="comfortable"] .summary {
-          min-height: 96px;
-          padding: 18px;
-        }
-
-        .card[data-density="comfortable"] .icon-tile {
-          width: 58px;
-          height: 58px;
-          border-radius: 18px;
-        }
-
-        .card[data-density="comfortable"] .name {
-          font-size: 16px;
-        }
-
-        .card[data-density="comfortable"] .current-temperature {
-          font-size: 28px;
-        }
-
-        .card[data-density="comfortable"] .details {
-          padding: 18px;
-        }
-
-        .card[data-density="ultra-compact"] {
-          border-radius: 15px;
-        }
-
-        .card[data-density="ultra-compact"] .summary {
-          min-height: 61px;
-          padding: 9px 10px;
-          gap: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .icon-tile {
-          width: 39px;
-          height: 39px;
-          border-radius: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .name {
-          font-size: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .status {
-          margin-top: 3px;
-          font-size: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .current-temperature {
-          font-size: 19px;
-        }
-
-        .card[data-density="ultra-compact"] .current-caption {
-          display: none;
-        }
-
-        .card[data-density="ultra-compact"] .mode-badge {
-          display: none;
-        }
-
-        .card[data-density="ultra-compact"] .details {
-          gap: 11px;
-          padding: 11px 10px 12px;
-        }
-
-        .card[data-density="ultra-compact"] .temperature-stage {
-          grid-template-columns: 42px minmax(0, 1fr) 42px;
-          gap: 7px;
-        }
-
-        .card[data-density="ultra-compact"] .temperature-button {
-          width: 42px;
-          height: 42px;
-          border-radius: 13px;
-        }
-
-        .card[data-density="ultra-compact"] .dial {
-          width: min(140px, 100%);
-        }
-
-        @media (max-width: 390px) {
-          .summary {
-            grid-template-columns: auto minmax(0, 1fr) 66px;
-          }
-
-          .mode-badge {
-            display: none;
-          }
-
-          .temperature-stage {
-            grid-template-columns: 46px minmax(0, 1fr) 46px;
-            gap: 8px;
-          }
-
-          .temperature-button {
-            width: 46px;
-            height: 46px;
-          }
-
-          .dial {
-            width: min(150px, 100%);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .card,
-          .temperature-button,
-          .mode-button,
-          .preset-button {
-            transition: none;
-          }
-        }
-      </style>
-
-      <article
-        class="card ${
-          ["heating", "cooling", "drying", "fan"].includes(this._hvacAction())
-            ? "is-active"
-            : ""
-        } ${unavailable ? "is-unavailable" : ""}"
-        data-tone="${this._escape(tone)}"
-        data-density="${this._escape(this._config.density)}"
-      >
-        <div
-          class="summary ${unavailable ? "disabled" : ""}"
-          role="button"
-          tabindex="${unavailable ? "-1" : "0"}"
-          aria-expanded="${this._expanded ? "true" : "false"}"
-          aria-disabled="${unavailable ? "true" : "false"}"
-          aria-label="${this._expanded ? "Κλείσιμο" : "Άνοιγμα"} χειριστηρίων για ${this._escape(name)}"
-        >
-          <div class="icon-tile" aria-hidden="true">
-            <ha-icon icon="${this._escape(this._config.icon)}"></ha-icon>
-          </div>
-
-          <div class="summary-content">
-            <div class="name-line">
-              <div class="name">${this._escape(name)}</div>
-              <span class="mode-badge">${this._escape(this._modeLabel(mode))}</span>
-            </div>
-            <div class="status">${this._escape(statusText)}</div>
-          </div>
-
-          <div class="current-block">
-            <div class="current-temperature">${this._escape(currentText)}</div>
-            <div class="current-caption">Χώρος</div>
-          </div>
+      ${styleTag(style, themeMode, ".target{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-btn-radius);background:rgba(var(--sp-tone),.08);font-size:17px;font-weight:800;color:var(--sp-text)}")}
+      <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
+        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        <div class="row head" role="button" tabindex="${unavailable ? "-1" : "0"}" aria-expanded="${expanded}"
+          aria-label="${expanded ? "Λιγότερα" : "Περισσότερα"}: ${e(name)}">
+          <div class="tile">${iconHtml(this._config.icon, autoIcon, e)}</div>
+          <div class="txt"><p class="name">${e(name)}</p><p class="state">${e(statusText)}</p></div>
+          <p class="big">${e(currentText)}</p>
         </div>
+        ${compact ? "" : `
+          <div class="row" style="gap:8px">
+            <button class="btn t-down" type="button" ${dis || (!target || !isOn ? "disabled" : "")} aria-label="Μείωση θερμοκρασίας">${svg("minus")}</button>
+            <div class="target" aria-live="polite" aria-label="Επιθυμητή θερμοκρασία ${e(targetText)}">${e(targetText)}</div>
+            <button class="btn t-up" type="button" ${dis || (!target || !isOn ? "disabled" : "")} aria-label="Αύξηση θερμοκρασίας">${svg("plus")}</button>
+          </div>
+          ${modes.length ? `
+            <div class="chips" role="group" aria-label="Λειτουργία">
+              ${modes.map((m) => `<button class="btn chip mode-b ${m === mode ? "active" : ""}" type="button" data-mode="${e(m)}" ${dis}>${e(this._modeLabel(m))}</button>`).join("")}
+            </div>` : ""}`}
+        ${expanded ? `
+          <div class="facts">${facts.map(([k, v]) => `<div class="fact"><span>${e(k)}</span><b>${e(v)}</b></div>`).join("")}</div>
+          ${this._config.show_presets && presets.length ? `
+            <div><p class="lb">Σενάριο</p><div class="chips">
+              ${presets.map((p) => `<button class="btn chip preset-b ${p === activePreset ? "active" : ""}" type="button" data-preset="${e(p)}" ${dis}>${e(this._presetLabel(p))}</button>`).join("")}
+            </div></div>` : ""}
+          ${this._config.show_boiler && this._config.boiler_entity ? `
+            <div><p class="lb">Ζεστό νερό</p>
+              <button class="btn boiler-b ${boilerIsOn ? "active" : ""}" type="button" ${dis}>${boilerIsOn ? "Boiler ενεργό" : "Ενεργοποίηση boiler"}</button>
+            </div>` : ""}` : ""}
+        <span class="ver">v${VERSION}</span>
+      </div>`;
 
-        ${
-          this._expanded
-            ? `
-              <div class="details">
-                <div class="temperature-stage">
-                  <button
-                    class="temperature-button temperature-down"
-                    type="button"
-                    aria-label="Μείωση επιθυμητής θερμοκρασίας"
-                    ${unavailable || !target ? "disabled" : ""}
-                  >
-                    −
-                  </button>
-
-                  <div
-                    class="dial"
-                    style="--dial-progress: ${progress}deg;"
-                    aria-label="Επιθυμητή θερμοκρασία ${this._escape(targetText)}"
-                  >
-                    <div class="dial-ring" aria-hidden="true"></div>
-                    <div class="dial-center">
-                      <div class="target-caption">Επιθυμητή</div>
-                      <div class="target-temperature">${this._escape(targetText)}</div>
-                      <div class="dial-current">Χώρος ${this._escape(currentText)}</div>
-                    </div>
-                  </div>
-
-                  <button
-                    class="temperature-button temperature-up"
-                    type="button"
-                    aria-label="Αύξηση επιθυμητής θερμοκρασίας"
-                    ${unavailable || !target ? "disabled" : ""}
-                  >
-                    +
-                  </button>
-                </div>
-
-                <div class="facts">
-                  <div class="fact">
-                    <div class="fact-label">Κατάσταση</div>
-                    <div class="fact-value">${this._escape(this._actionLabel())}</div>
-                  </div>
-
-                  ${
-                    this._config.show_humidity && humidity !== null
-                      ? `
-                        <div class="fact">
-                          <div class="fact-label">Υγρασία</div>
-                          <div class="fact-value">${Math.round(humidity)}%</div>
-                        </div>
-                      `
-                      : ""
-                  }
-
-                  ${
-                    activePreset
-                      ? `
-                        <div class="fact">
-                          <div class="fact-label">Preset</div>
-                          <div class="fact-value">${this._escape(this._presetLabel(activePreset))}</div>
-                        </div>
-                      `
-                      : ""
-                  }
-
-                  ${
-                    this._config.boiler_entity
-                      ? `
-                        <div class="fact">
-                          <div class="fact-label">Boiler</div>
-                          <div class="fact-value">${boilerIsOn ? "Ενεργό" : "Ανενεργό"}</div>
-                        </div>
-                      `
-                      : ""
-                  }
-
-                  ${
-                    this._config.eco_pause_entity
-                      ? `
-                        <div class="fact">
-                          <div class="fact-label">Eco Pause</div>
-                          <div class="fact-value">${ecoPauseIsOn ? "Ενεργό" : "Ανενεργό"}</div>
-                        </div>
-                      `
-                      : ""
-                  }
-                </div>
-
-                ${
-                  this._config.show_boiler && this._config.boiler_entity
-                    ? `
-                      <div class="section">
-                        <div class="section-title">Ζεστό νερό</div>
-                        <div class="button-list">
-                          <button
-                            class="preset-button boiler-button ${boilerIsOn ? "active" : ""}"
-                            type="button"
-                            ${unavailable ? "disabled" : ""}
-                          >
-                            ${boilerIsOn ? "Boiler ενεργό" : "Ενεργοποίηση boiler"}
-                          </button>
-                        </div>
-                      </div>
-                    `
-                    : ""
-                }
-
-                ${
-                  modes.length
-                    ? `
-                      <div class="section">
-                        <div class="section-title">Λειτουργία</div>
-                        <div class="button-list">
-                          ${modes
-                            .map(
-                              (availableMode) => `
-                                <button
-                                  class="mode-button ${
-                                    availableMode === mode ? "active" : ""
-                                  }"
-                                  type="button"
-                                  data-mode="${this._escape(availableMode)}"
-                                  ${unavailable ? "disabled" : ""}
-                                >
-                                  ${this._escape(this._modeLabel(availableMode))}
-                                </button>
-                              `
-                            )
-                            .join("")}
-                        </div>
-                      </div>
-                    `
-                    : ""
-                }
-
-                ${
-                  this._config.show_presets && presets.length
-                    ? `
-                      <div class="section">
-                        <div class="section-title">Σενάριο</div>
-                        <div class="button-list">
-                          ${presets
-                            .map(
-                              (preset) => `
-                                <button
-                                  class="preset-button ${
-                                    preset === activePreset ? "active" : ""
-                                  }"
-                                  type="button"
-                                  data-preset="${this._escape(preset)}"
-                                  ${unavailable ? "disabled" : ""}
-                                >
-                                  ${this._escape(this._presetLabel(preset))}
-                                </button>
-                              `
-                            )
-                            .join("")}
-                        </div>
-                      </div>
-                    `
-                    : ""
-                }
-              </div>
-            `
-            : ""
-        }
-
-        <span class="version">v${VERSION}</span>
-      </article>
-    `;
-
-    const summary = this.shadowRoot.querySelector(".summary");
-    const downButton = this.shadowRoot.querySelector(".temperature-down");
-    const upButton = this.shadowRoot.querySelector(".temperature-up");
-    const boilerButton = this.shadowRoot.querySelector(".boiler-button");
-
-    summary?.addEventListener("click", (event) => {
-      this._toggleExpanded(event);
+    const $ = (sel) => this.shadowRoot.querySelector(sel);
+    const head = $(".head");
+    head?.addEventListener("click", (event) => this._toggleExpanded(event));
+    head?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") this._toggleExpanded(event);
     });
-
-    summary?.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        this._toggleExpanded(event);
-      }
-    });
-
-    downButton?.addEventListener("click", (event) => {
-      this._adjustTarget(-1, event);
-    });
-
-    upButton?.addEventListener("click", (event) => {
-      this._adjustTarget(1, event);
-    });
-
-    boilerButton?.addEventListener("click", (event) => {
-      this._toggleBoiler(event);
-    });
-
-    this.shadowRoot.querySelectorAll(".mode-button").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        this._setMode(button.dataset.mode, event);
-      });
-    });
-
-    this.shadowRoot.querySelectorAll(".preset-button").forEach((button) => {
-      button.addEventListener("click", (event) => {
-        this._setPreset(button.dataset.preset, event);
-      });
-    });
+    $(".t-down")?.addEventListener("click", (event) => this._adjustTarget(-1, event));
+    $(".t-up")?.addEventListener("click", (event) => this._adjustTarget(1, event));
+    $(".boiler-b")?.addEventListener("click", (event) => this._toggleBoiler(event));
+    this.shadowRoot.querySelectorAll(".mode-b").forEach((b) =>
+      b.addEventListener("click", (event) => this._setMode(b.dataset.mode, event))
+    );
+    this.shadowRoot.querySelectorAll(".preset-b").forEach((b) =>
+      b.addEventListener("click", (event) => this._setPreset(b.dataset.preset, event))
+    );
   }
+
 }

@@ -1,5 +1,6 @@
 /* Smart Pro Cards — cover card (μεταφορά από 0.1.0-alpha.10) */
 import { VERSION } from "../core/version.js";
+import { resolveTheme, toneRgb, iconHtml, styleTag, svg } from "../core/theme.js";
 
 export class SmartProCoverCard extends HTMLElement {
   constructor() {
@@ -7,7 +8,7 @@ export class SmartProCoverCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._config = null;
     this._hass = null;
-    this._expanded = false;
+    this._expanded = null;
     this._pendingPosition = null;
   }
 
@@ -28,7 +29,7 @@ export class SmartProCoverCard extends HTMLElement {
 
     this._config = {
       name: "",
-      icon: "mdi:window-shutter",
+      icon: "",
       density: "compact",
       show_position: true,
       ...config,
@@ -337,21 +338,30 @@ export class SmartProCoverCard extends HTMLElement {
       .replaceAll("'", "&#039;");
   }
 
+
   _render() {
     if (!this.shadowRoot || !this._config) {
       return;
     }
 
+    if (this._expanded === null) {
+      this._expanded = Boolean(this._config.expanded);
+    }
+
+    const { style, mode, density } = resolveTheme(this._config, this._hass);
     const unavailable = this._isUnavailable();
     const position = this._position();
     const targetPosition = this._targetPosition();
     const status = this._normalizedStatus();
-    const hasPosition = this._hasPosition();
-    const isMoving = status === "opening" || status === "closing";
-    const atClosed = position !== null && position <= 0;
-    const atOpen = position !== null && position >= 100;
+    const hasPosition = this._hasPosition() && this._config.show_position !== false;
+    const moving = status === "opening" || status === "closing";
+    const atClosed = position !== null ? position <= 0 : status === "closed";
+    const atOpen = position !== null ? position >= 100 : status === "open";
     const name = this._displayName();
     const stateLabel = this._statusLabel(status, position);
+    const isOn = moving || (position !== null ? position > 0 : status === "open");
+    const tone = toneRgb("b", style, mode);
+    const expanded = this._expanded && density !== "ultra-compact";
 
     if (
       this._pendingPosition !== null &&
@@ -360,563 +370,77 @@ export class SmartProCoverCard extends HTMLElement {
     ) {
       this._pendingPosition = null;
     }
+    const shown = targetPosition ?? position ?? 0;
+    const dis = unavailable ? "disabled" : "";
 
-    const density = ["comfortable", "compact", "ultra-compact"].includes(
-      this._config.density
-    )
-      ? this._config.density
-      : "compact";
+    let quick = "";
+    if (!expanded) {
+      if (moving) {
+        quick = `<button class="btn q-stop" type="button" ${dis} aria-label="Σταμάτημα ${this._escape(name)}">${svg("stop")}</button>`;
+      } else {
+        quick = `${!atOpen ? `<button class="btn q-open" type="button" ${dis} aria-label="Άνοιγμα ${this._escape(name)}">${svg("up")}</button>` : ""}
+                 ${!atClosed ? `<button class="btn q-close" type="button" ${dis} aria-label="Κλείσιμο ${this._escape(name)}">${svg("down")}</button>` : ""}`;
+      }
+    }
 
     this.shadowRoot.innerHTML = `
-      <style>
-        :host {
-          --sp-cover-bg: rgba(13, 25, 48, 0.90);
-          --sp-cover-border: rgba(144, 176, 220, 0.18);
-          --sp-cover-text: #f7fbff;
-          --sp-cover-muted: #91a2b9;
-          --sp-cover-accent: #49d7ff;
-          --sp-cover-accent-soft: rgba(73, 215, 255, 0.16);
-
-          display: block;
-          font-family:
-            Inter,
-            system-ui,
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            sans-serif;
-        }
-
-        button,
-        input {
-          font: inherit;
-        }
-
-        .card {
-          position: relative;
-          overflow: hidden;
-          border: 1px solid var(--sp-cover-border);
-          border-radius: 18px;
-          background:
-            linear-gradient(
-              145deg,
-              rgba(255, 255, 255, 0.035),
-              transparent 45%
-            ),
-            var(--sp-cover-bg);
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
-          color: var(--sp-cover-text);
-          transition:
-            border-color 150ms ease,
-            background 150ms ease,
-            box-shadow 150ms ease;
-        }
-
-        .card.is-active {
-          border-color: rgba(73, 215, 255, 0.40);
-          background:
-            radial-gradient(
-              circle at 12% 20%,
-              var(--sp-cover-accent-soft),
-              transparent 38%
-            ),
-            var(--sp-cover-bg);
-        }
-
-        .card.is-unavailable {
-          opacity: 0.58;
-        }
-
-        .summary {
-          display: grid;
-          grid-template-columns: auto minmax(0, 1fr) auto;
-          align-items: center;
-          gap: 12px;
-          min-height: 68px;
-          padding: 12px 14px;
-          cursor: pointer;
-          user-select: none;
-          -webkit-tap-highlight-color: transparent;
-        }
-
-        .summary:hover:not(.disabled) {
-          background: rgba(255, 255, 255, 0.025);
-        }
-
-        .summary:focus-visible,
-        .control:focus-visible,
-        .position-slider:focus-visible {
-          outline: 2px solid var(--sp-cover-accent);
-          outline-offset: -2px;
-        }
-
-        .summary.disabled {
-          cursor: not-allowed;
-        }
-
-        .icon-tile {
-          display: grid;
-          place-items: center;
-          width: 46px;
-          height: 46px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 14px;
-          background: rgba(255, 255, 255, 0.055);
-          color: var(--sp-cover-muted);
-        }
-
-        .card.is-active .icon-tile {
-          border-color: rgba(73, 215, 255, 0.40);
-          background: var(--sp-cover-accent-soft);
-          color: var(--sp-cover-accent);
-          box-shadow: 0 0 24px rgba(73, 215, 255, 0.14);
-        }
-
-        ha-icon {
-          width: 24px;
-          height: 24px;
-        }
-
-        .content {
-          min-width: 0;
-        }
-
-        .name {
-          overflow: hidden;
-          color: var(--sp-cover-text);
-          font-size: 14px;
-          font-weight: 760;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .state {
-          margin-top: 4px;
-          color: var(--sp-cover-muted);
-          font-size: 11px;
-          font-weight: 650;
-          line-height: 1.2;
-        }
-
-        .card.is-active .state {
-          color: #9cecff;
-        }
-
-        .chevron {
-          display: grid;
-          place-items: center;
-          width: 32px;
-          height: 32px;
-          border-radius: 10px;
-          color: var(--sp-cover-muted);
-          transition: transform 150ms ease;
-        }
-
-        .card.is-expanded .chevron {
-          transform: rotate(180deg);
-        }
-
-        .quick-actions {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 6px;
-        }
-
-        .quick-action {
-          display: grid;
-          place-items: center;
-          width: 34px;
-          height: 34px;
-          padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 11px;
-          background: rgba(255, 255, 255, 0.045);
-          color: var(--sp-cover-muted);
-          cursor: pointer;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .quick-action:hover:not(:disabled) {
-          border-color: rgba(73, 215, 255, 0.34);
-          color: var(--sp-cover-text);
-        }
-
-        .quick-action:active:not(:disabled) {
-          transform: scale(0.95);
-        }
-
-        .quick-action:focus-visible {
-          outline: 2px solid var(--sp-cover-accent);
-          outline-offset: 2px;
-        }
-
-        .quick-action:disabled {
-          cursor: not-allowed;
-          opacity: 0.32;
-        }
-
-        .quick-action.quick-stop {
-          width: 74px;
-          border-color: rgba(73, 215, 255, 0.42);
-          background: var(--sp-cover-accent-soft);
-          color: var(--sp-cover-accent);
-        }
-
-        .details {
-          display: grid;
-          gap: 12px;
-          padding: 0 14px 14px;
-          border-top: 1px solid rgba(255, 255, 255, 0.055);
-        }
-
-        .controls {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 8px;
-          padding-top: 12px;
-        }
-
-        .control {
-          display: grid;
-          place-items: center;
-          min-height: 44px;
-          padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 13px;
-          background: rgba(255, 255, 255, 0.045);
-          color: var(--sp-cover-muted);
-          cursor: pointer;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .control:hover:not(:disabled) {
-          border-color: rgba(73, 215, 255, 0.30);
-          color: var(--sp-cover-text);
-        }
-
-        .control:active:not(:disabled) {
-          transform: scale(0.97);
-        }
-
-        .control.active {
-          border-color: rgba(73, 215, 255, 0.44);
-          background: var(--sp-cover-accent-soft);
-          color: var(--sp-cover-accent);
-        }
-
-        .control.stop {
-          color: #d8e2ef;
-        }
-
-        .control:disabled {
-          cursor: not-allowed;
-          opacity: 0.45;
-        }
-
-        .position-row {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) 44px;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .position-slider {
-          width: 100%;
-          height: 18px;
-          margin: 0;
-          accent-color: var(--sp-cover-accent);
-          cursor: pointer;
-        }
-
-        .position-value {
-          color: var(--sp-cover-text);
-          font-size: 11px;
-          font-weight: 760;
-          text-align: right;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .version {
-          position: absolute;
-          right: 9px;
-          bottom: 3px;
-          color: rgba(145, 162, 185, 0.30);
-          font-size: 8px;
-          pointer-events: none;
-        }
-
-        .card[data-density="comfortable"] .summary {
-          min-height: 92px;
-          padding: 18px;
-          gap: 15px;
-        }
-
-        .card[data-density="comfortable"] .icon-tile {
-          width: 56px;
-          height: 56px;
-          border-radius: 17px;
-        }
-
-        .card[data-density="comfortable"] .name {
-          font-size: 16px;
-        }
-
-        .card[data-density="ultra-compact"] {
-          border-radius: 14px;
-        }
-
-        .card[data-density="ultra-compact"] .summary {
-          min-height: 54px;
-          padding: 8px 10px;
-          gap: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .icon-tile {
-          width: 38px;
-          height: 38px;
-          border-radius: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .name {
-          font-size: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .state,
-        .card[data-density="ultra-compact"] .position-value {
-          font-size: 10px;
-        }
-
-        .card[data-density="ultra-compact"] .details {
-          gap: 8px;
-          padding: 0 10px 10px;
-        }
-
-        .card[data-density="ultra-compact"] .controls {
-          gap: 6px;
-          padding-top: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .control {
-          min-height: 38px;
-          border-radius: 11px;
-        }
-
-        .card[data-density="ultra-compact"] .quick-action {
-          width: 30px;
-          height: 30px;
-          border-radius: 10px;
-        }
-
-        .card[data-density="ultra-compact"] .quick-action.quick-stop {
-          width: 62px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .card,
-          .chevron,
-          .control,
-          .quick-action {
-            transition: none;
-          }
-        }
-      </style>
-
-      <article
-        class="card ${this._expanded ? "is-expanded" : ""} ${
-          status === "opening" || status === "closing" || (position ?? 0) > 0
-            ? "is-active"
-            : ""
-        } ${unavailable ? "is-unavailable" : ""}"
-        data-density="${density}"
-      >
-        <div
-          class="summary ${unavailable ? "disabled" : ""}"
-          role="button"
-          tabindex="${unavailable ? "-1" : "0"}"
-          aria-expanded="${this._expanded ? "true" : "false"}"
-          aria-disabled="${unavailable ? "true" : "false"}"
-          aria-label="${this._expanded ? "Κλείσιμο" : "Άνοιγμα"} χειριστηρίων για ${this._escape(name)}"
-        >
-          <div class="icon-tile" aria-hidden="true">
-            <ha-icon icon="${this._escape(this._config.icon)}"></ha-icon>
+      ${styleTag(style, mode)}
+      <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
+        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        <div class="row">
+          <div class="row head" style="flex:1" role="button" tabindex="${unavailable ? "-1" : "0"}"
+            aria-expanded="${expanded}" aria-label="${expanded ? "Κλείσιμο" : "Άνοιγμα"} χειριστηρίων: ${this._escape(name)}">
+            <div class="tile">${iconHtml(this._config.icon, "blind", (v) => this._escape(v))}</div>
+            <div class="txt"><p class="name">${this._escape(name)}</p><p class="state">${this._escape(stateLabel)}</p></div>
           </div>
-
-          <div class="content">
-            <div class="name">${this._escape(name)}</div>
-            <div class="state">${this._escape(stateLabel)}</div>
-          </div>
-
-          ${
-            this._expanded
-              ? `
-                <div class="chevron" aria-hidden="true">
-                  <ha-icon icon="mdi:chevron-down"></ha-icon>
-                </div>
-              `
-              : isMoving
-                ? `
-                  <div class="quick-actions">
-                    <button
-                      class="quick-action quick-stop quick-stop-command"
-                      type="button"
-                      aria-label="Άμεσο σταμάτημα ${this._escape(name)}"
-                      ${unavailable ? "disabled" : ""}
-                    >
-                      <ha-icon icon="mdi:stop"></ha-icon>
-                    </button>
-                  </div>
-                `
-                : `
-                  <div class="quick-actions">
-                    <button
-                      class="quick-action quick-close"
-                      type="button"
-                      aria-label="Γρήγορο κλείσιμο ${this._escape(name)}"
-                      ${unavailable || atClosed ? "disabled" : ""}
-                    >
-                      <ha-icon icon="mdi:chevron-left"></ha-icon>
-                    </button>
-
-                    <button
-                      class="quick-action quick-open"
-                      type="button"
-                      aria-label="Γρήγορο άνοιγμα ${this._escape(name)}"
-                      ${unavailable || atOpen ? "disabled" : ""}
-                    >
-                      <ha-icon icon="mdi:chevron-right"></ha-icon>
-                    </button>
-                  </div>
-                `
-          }
+          ${quick}
+          ${density !== "ultra-compact" ? `<span class="chev" aria-hidden="true">${svg("down")}</span>` : ""}
         </div>
+        ${expanded ? `
+          <div class="btns">
+            <button class="btn open-b ${status === "opening" ? "active" : ""}" type="button" ${dis || (atOpen && !moving ? "disabled" : "")} aria-label="Άνοιγμα ${this._escape(name)}">${svg("up")}</button>
+            <button class="btn stop-b" type="button" ${dis} aria-label="Σταμάτημα ${this._escape(name)}">${svg("stop")}</button>
+            <button class="btn close-b ${status === "closing" ? "active" : ""}" type="button" ${dis || (atClosed && !moving ? "disabled" : "")} aria-label="Κλείσιμο ${this._escape(name)}">${svg("down")}</button>
+          </div>
+          ${hasPosition ? `
+            <div class="slider">
+              <input class="range" type="range" min="0" max="100" step="1" value="${shown}" style="--p:${shown}%" ${dis}
+                aria-label="Θέση ${this._escape(name)}">
+              <span class="pct">${shown}%</span>
+            </div>` : ""}` : ""}
+        <span class="ver">v${VERSION}</span>
+      </div>`;
 
-        ${
-          this._expanded
-            ? `
-              <div class="details">
-                <div class="controls">
-                  <button
-                    class="control close ${status === "closing" ? "active" : ""}"
-                    type="button"
-                    aria-label="Κλείσιμο ${this._escape(name)}"
-                    ${unavailable || atClosed ? "disabled" : ""}
-                  >
-                    <ha-icon icon="mdi:chevron-left"></ha-icon>
-                  </button>
-
-                  <button
-                    class="control stop"
-                    type="button"
-                    aria-label="Σταμάτημα ${this._escape(name)}"
-                    ${unavailable ? "disabled" : ""}
-                  >
-                    <ha-icon icon="mdi:stop"></ha-icon>
-                  </button>
-
-                  <button
-                    class="control open ${status === "opening" ? "active" : ""}"
-                    type="button"
-                    aria-label="Άνοιγμα ${this._escape(name)}"
-                    ${unavailable || atOpen ? "disabled" : ""}
-                  >
-                    <ha-icon icon="mdi:chevron-right"></ha-icon>
-                  </button>
-                </div>
-
-                ${
-                  hasPosition
-                    ? `
-                      <div class="position-row">
-                        <input
-                          class="position-slider"
-                          type="range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value="${targetPosition ?? position ?? 0}"
-                          aria-label="Θέση ${this._escape(name)}"
-                          ${unavailable ? "disabled" : ""}
-                        />
-                        <span class="position-value">${targetPosition ?? position ?? 0}%</span>
-                      </div>
-                    `
-                    : ""
-                }
-              </div>
-            `
-            : ""
-        }
-
-        <span class="version">v${VERSION}</span>
-      </article>
-    `;
-
-    const summary = this.shadowRoot.querySelector(".summary");
-    const openButton = this.shadowRoot.querySelector(".open");
-    const stopButton = this.shadowRoot.querySelector(".stop");
-    const closeButton = this.shadowRoot.querySelector(".close");
-    const quickOpenButton = this.shadowRoot.querySelector(".quick-open");
-    const quickCloseButton = this.shadowRoot.querySelector(".quick-close");
-    const quickStopButton = this.shadowRoot.querySelector(".quick-stop-command");
-    const slider = this.shadowRoot.querySelector(".position-slider");
-    const positionValue = this.shadowRoot.querySelector(".position-value");
-
-    summary?.addEventListener("click", (event) => {
-      this._toggleExpanded(event);
+    const $ = (sel) => this.shadowRoot.querySelector(sel);
+    const head = $(".head");
+    head?.addEventListener("click", (event) => this._toggleExpanded(event));
+    head?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") this._toggleExpanded(event);
     });
+    $(".q-open")?.addEventListener("click", (event) => this._open(event));
+    $(".q-close")?.addEventListener("click", (event) => this._close(event));
+    $(".q-stop")?.addEventListener("click", (event) => this._stop(event));
+    $(".open-b")?.addEventListener("click", (event) => this._open(event));
+    $(".stop-b")?.addEventListener("click", (event) => this._stop(event));
+    $(".close-b")?.addEventListener("click", (event) => this._close(event));
 
-    summary?.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        this._toggleExpanded(event);
-      }
-    });
-
-    openButton?.addEventListener("click", (event) => this._open(event));
-    stopButton?.addEventListener("click", (event) => this._stop(event));
-    closeButton?.addEventListener("click", (event) => this._close(event));
-    quickOpenButton?.addEventListener("click", (event) => this._open(event));
-    quickCloseButton?.addEventListener("click", (event) => this._close(event));
-    quickStopButton?.addEventListener("click", (event) => this._stop(event));
-
+    const slider = $(".range");
+    const pctLabel = $(".pct");
     if (slider) {
-      for (const eventName of [
-        "click",
-        "pointerdown",
-        "pointerup",
-        "mousedown",
-        "mouseup",
-        "touchstart",
-        "touchend",
-      ]) {
-        slider.addEventListener(eventName, (event) => {
-          event.stopPropagation();
-        });
+      for (const n of ["click", "pointerdown", "mousedown", "touchstart", "keydown"]) {
+        slider.addEventListener(n, (event) => event.stopPropagation(), { passive: true });
       }
-
       slider.addEventListener("input", (event) => {
-        event.stopPropagation();
         const value = this._clampPosition(event.target.value) ?? 0;
         this._pendingPosition = value;
-
-        if (positionValue) {
-          positionValue.textContent = `${value}%`;
-        }
+        slider.style.setProperty("--p", `${value}%`);
+        if (pctLabel) pctLabel.textContent = `${value}%`;
       });
-
       slider.addEventListener("change", (event) => {
         event.stopPropagation();
         this._setPosition(event.target.value);
       });
     }
   }
+
 }

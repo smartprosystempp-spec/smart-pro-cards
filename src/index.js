@@ -5,7 +5,7 @@
  * Πηγαίος κώδικας: src/  ·  Τελικό αρχείο: dist/smart-pro-cards.js
  */
 import { VERSION } from "./core/version.js";
-import { themed, STYLES, MODES } from "./core/theme.js";
+import { STYLES, MODES, DENSITIES } from "./core/theme.js";
 import { SmartProLightCard } from "./cards/light.js";
 import { SmartProCoverCard } from "./cards/cover.js";
 import { SmartProThermostatCard } from "./cards/thermostat.js";
@@ -13,19 +13,19 @@ import { SmartProThermostatCard } from "./cards/thermostat.js";
 const CARDS = [
   {
     type: "smart-pro-light-card",
-    element: themed(SmartProLightCard, "light"),
+    element: SmartProLightCard,
     name: "Smart Pro Light Card",
     description: "Κάρτα φωτισμού με αυτόματη αναγνώριση απλού ON/OFF ή dimmer.",
   },
   {
     type: "smart-pro-cover-card",
-    element: themed(SmartProCoverCard, "cover"),
+    element: SmartProCoverCard,
     name: "Smart Pro Cover Card",
     description: "Κάρτα ρολού με ανάπτυξη χειριστηρίων και προαιρετική θέση 0–100%.",
   },
   {
     type: "smart-pro-thermostat-card",
-    element: themed(SmartProThermostatCard, "climate"),
+    element: SmartProThermostatCard,
     name: "Smart Pro Thermostat Card",
     description: "Θερμοστάτης για climate.* ή για helpers.",
   },
@@ -55,6 +55,7 @@ window.SmartProCards = {
   version: VERSION,
   styles: STYLES,
   modes: MODES,
+  densities: DENSITIES,
   cards: CARDS.map((c) => c.type),
   defaults: previous.defaults || {},
 };
