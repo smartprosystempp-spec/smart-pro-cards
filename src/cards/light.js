@@ -144,7 +144,8 @@ export class SmartProLightCard extends HTMLElement {
       return;
     }
 
-    const { style, mode, density } = resolveTheme(this._config, this._hass);
+    const theme = resolveTheme(this._config, this._hass);
+    const { style, mode, density } = theme;
     const entity = this._entity();
     const unavailable = this._isUnavailable(entity);
     const isOn = entity?.state === "on";
@@ -162,9 +163,9 @@ export class SmartProLightCard extends HTMLElement {
     const showSlider = dimmable && density !== "ultra-compact";
 
     this.shadowRoot.innerHTML = `
-      ${styleTag(style, mode)}
+      ${styleTag(theme)}
       <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""}"
-        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}"
+        style="--sp-tone:${tone}" data-style="${style}" data-mode="${mode}" data-surface="${theme.surface}" data-density="${density}"
         role="button" tabindex="${unavailable ? "-1" : "0"}" aria-pressed="${isOn}"
         aria-label="${isOn ? "Σβήσιμο" : "Άναμμα"}: ${this._escape(name)}">
         <div class="row">
