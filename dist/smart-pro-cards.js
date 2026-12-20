@@ -5,17 +5,22 @@
 
   // src/core/theme.js
   var STYLES = ["modern", "solid"];
-  var MODES = ["auto", "dark", "light"];
+  var MODES = ["auto", "night", "graphite", "light"];
+  var SURFACES_LIST = ["solid", "soft-glass", "glass"];
+  var SURFACE_FX = { solid: { alpha: 1, blur: "0px" }, "soft-glass": { alpha: 0.92, blur: "12px" }, glass: { alpha: 0.84, blur: "20px" } };
   var DENSITIES = ["comfortable", "compact", "ultra-compact"];
   var TONES = {
-    "modern-dark": { y: "255,214,77", b: "73,215,255", o: "255,173,92", g: "61,220,151", p: "194,173,255", t: "79,209,197", r: "255,125,138" },
+    "modern-night": { y: "255,214,77", b: "73,215,255", o: "255,173,92", g: "61,220,151", p: "194,173,255", t: "79,209,197", r: "255,125,138" },
     "modern-light": { y: "154,103,0", b: "10,111,156", o: "178,86,0", g: "18,122,80", p: "91,63,208", t: "13,122,113", r: "184,48,60" },
-    "solid-dark": { accent: "59,142,234", r: "229,72,77" },
+    "modern-graphite": { y: "237,189,114", b: "141,217,234", o: "240,164,106", g: "116,219,174", p: "196,181,253", t: "127,216,207", r: "255,154,154" },
+    "solid-night": { accent: "59,142,234", r: "229,72,77" },
+    "solid-graphite": { accent: "141,217,234", r: "255,154,154" },
     "solid-light": { accent: "29,95,196", r: "198,47,58" }
   };
   var SURFACES = {
-    "modern-dark": {
+    "modern-night": {
       surface: "#0d1930",
+      surfaceRgb: "13,25,48",
       sheen: "linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))",
       border: "rgba(144,176,220,.18)",
       text: "#f7fbff",
@@ -36,8 +41,32 @@
       tileBorder: ".42",
       tileFg: "tone"
     },
+    "modern-graphite": {
+      surface: "#2a3038",
+      surfaceRgb: "42,48,56",
+      sheen: "linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))",
+      border: "rgba(192,199,207,.22)",
+      text: "#f4f6f8",
+      muted: "#c0c7cf",
+      chip: "rgba(255,255,255,.05)",
+      chipBorder: "rgba(255,255,255,.10)",
+      btnText: "#e6eaee",
+      track: "rgba(255,255,255,.16)",
+      knob: "#e9edf1",
+      knobOn: "#2a3038",
+      shadow: "0 14px 34px rgba(0,0,0,.30)",
+      radius: "22px",
+      tile: "14px",
+      btn: "14px",
+      glow: ".13",
+      onBorder: ".40",
+      tileBg: ".16",
+      tileBorder: ".42",
+      tileFg: "tone"
+    },
     "modern-light": {
       surface: "#ffffff",
+      surfaceRgb: "255,255,255",
       sheen: "none",
       border: "rgba(16,36,64,.10)",
       text: "#0f1f33",
@@ -58,8 +87,9 @@
       tileBorder: ".42",
       tileFg: "tone"
     },
-    "solid-dark": {
+    "solid-night": {
       surface: "#151b23",
+      surfaceRgb: "21,27,35",
       sheen: "none",
       border: "#2a3441",
       text: "#e8edf3",
@@ -80,8 +110,32 @@
       tileBorder: "1",
       tileFg: "#ffffff"
     },
+    "solid-graphite": {
+      surface: "#2a3038",
+      surfaceRgb: "42,48,56",
+      sheen: "none",
+      border: "#4a535e",
+      text: "#f4f6f8",
+      muted: "#c0c7cf",
+      chip: "transparent",
+      chipBorder: "#4a535e",
+      btnText: "#f4f6f8",
+      track: "#4a535e",
+      knob: "#f4f6f8",
+      knobOn: "#1b2026",
+      shadow: "none",
+      radius: "10px",
+      tile: "8px",
+      btn: "8px",
+      glow: "0",
+      onBorder: "1",
+      tileBg: "1",
+      tileBorder: "1",
+      tileFg: "#1b2026"
+    },
     "solid-light": {
       surface: "#f7f9fb",
+      surfaceRgb: "247,249,251",
       sheen: "none",
       border: "#c3ccd8",
       text: "#111827",
@@ -109,25 +163,28 @@
   function resolveTheme(config, hass) {
     const d = defaults();
     const style = STYLES.includes(config?.style) ? config.style : STYLES.includes(d.style) ? d.style : "modern";
-    let mode = MODES.includes(config?.mode) ? config.mode : MODES.includes(d.mode) ? d.mode : "auto";
+    const norm = (m) => m === "dark" ? "night" : m;
+    let mode = MODES.includes(norm(config?.mode)) ? norm(config.mode) : MODES.includes(norm(d.mode)) ? norm(d.mode) : "auto";
     if (mode === "auto") {
-      mode = hass?.themes?.darkMode === false ? "light" : "dark";
+      mode = hass?.themes?.darkMode === false ? "light" : "night";
     }
+    const surface = SURFACES_LIST.includes(config?.surface) ? config.surface : SURFACES_LIST.includes(d.surface) ? d.surface : "solid";
     const density = DENSITIES.includes(config?.density) ? config.density : "compact";
-    return { style, mode, density };
+    return { style, mode, surface, density };
   }
   function toneRgb(tone, style, mode) {
-    const t = TONES[`${style}-${mode}`] || TONES["modern-dark"];
+    const t = TONES[`${style}-${mode}`] || TONES["modern-night"];
     if (tone === "r") return t.r;
     return t.accent || t[tone] || t.b;
   }
   var tokenCache = /* @__PURE__ */ new Map();
-  function tokens(style, mode) {
-    const key = `${style}-${mode}`;
+  function tokens(style, mode, surface = "solid") {
+    const key = `${style}-${mode}-${surface}`;
     if (tokenCache.has(key)) return tokenCache.get(key);
-    const s = SURFACES[key] || SURFACES["modern-dark"];
+    const s = SURFACES[`${style}-${mode}`] || SURFACES["modern-night"];
+    const fx = SURFACE_FX[surface] || SURFACE_FX.solid;
     const css = `:host{
---sp-surface:${s.surface};--sp-sheen:${s.sheen};--sp-border:${s.border};--sp-text:${s.text};--sp-muted:${s.muted};
+--sp-surface:rgba(${s.surfaceRgb},${fx.alpha});--sp-surface-solid:${s.surface};--sp-blur:${fx.blur};--sp-sheen:${s.sheen};--sp-border:${s.border};--sp-text:${s.text};--sp-muted:${s.muted};
 --sp-chip:${s.chip};--sp-chip-border:${s.chipBorder};--sp-btn-text:${s.btnText};--sp-track:${s.track};
 --sp-knob:${s.knob};--sp-knob-on:${s.knobOn};--sp-shadow:${s.shadow};--sp-radius:${s.radius};--sp-tile-radius:${s.tile};--sp-btn-radius:${s.btn};
 --sp-glow:${s.glow};--sp-on-border:${s.onBorder};--sp-tile-bg:${s.tileBg};--sp-tile-border:${s.tileBorder};
@@ -138,12 +195,15 @@
     return css;
   }
   var BASE_CSS = `
-:host{display:block;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:host{display:block;container-type:inline-size;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 button{font:inherit}
 .card{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--sp-border);border-radius:var(--sp-radius);
   background:var(--sp-sheen),var(--sp-surface);box-shadow:var(--sp-shadow);color:var(--sp-text);
   transition:border-color .15s ease,background .15s ease}
+.card{-webkit-backdrop-filter:blur(var(--sp-blur));backdrop-filter:blur(var(--sp-blur))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:host{--sp-surface:var(--sp-surface-solid)}}
+@media (prefers-reduced-transparency: reduce),(prefers-contrast: more){:host{--sp-surface:var(--sp-surface-solid)}.card{backdrop-filter:none;-webkit-backdrop-filter:none}}
 .card.on{border-color:rgba(var(--sp-tone),var(--sp-on-border));
   background:radial-gradient(130% 100% at 0 0,rgba(var(--sp-tone),var(--sp-glow)),transparent 55%),var(--sp-surface)}
 .card.alert{--sp-tone:var(--sp-alert)}
@@ -205,6 +265,8 @@ button{font:inherit}
 .ver{position:absolute;right:12px;bottom:6px;font-size:9px;font-weight:600;color:var(--sp-muted);opacity:.5;pointer-events:none}
 .card[data-density="ultra-compact"] .ver{display:none}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+@container (max-width: 260px){.card{padding:12px;gap:10px}.tile{width:38px;height:38px}.name{font-size:14px}.big{font-size:20px}.btn{min-width:40px;padding:0 8px}.chip{padding:0 9px}}
+@container (min-width: 520px){.card[data-density="compact"]{padding:18px}}
 `;
   var PATHS = {
     bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z",
@@ -239,8 +301,8 @@ button{font:inherit}
   function svg(name) {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name] || ""}"></path></svg>`;
   }
-  function styleTag(style, mode, extra = "") {
-    return `<style>${tokens(style, mode)}${BASE_CSS}${extra}</style>`;
+  function styleTag(theme, extra = "") {
+    return `<style>${tokens(theme.style, theme.mode, theme.surface)}${BASE_CSS}${extra}</style>`;
   }
 
   // src/cards/light.js
@@ -345,7 +407,8 @@ button{font:inherit}
       if (!this.shadowRoot || !this._config) {
         return;
       }
-      const { style, mode, density } = resolveTheme(this._config, this._hass);
+      const theme = resolveTheme(this._config, this._hass);
+      const { style, mode, density } = theme;
       const entity = this._entity();
       const unavailable = this._isUnavailable(entity);
       const isOn = entity?.state === "on";
@@ -356,9 +419,9 @@ button{font:inherit}
       const tone = toneRgb("y", style, mode);
       const showSlider = dimmable && density !== "ultra-compact";
       this.shadowRoot.innerHTML = `
-      ${styleTag(style, mode)}
+      ${styleTag(theme)}
       <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""}"
-        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}"
+        style="--sp-tone:${tone}" data-style="${style}" data-mode="${mode}" data-surface="${theme.surface}" data-density="${density}"
         role="button" tabindex="${unavailable ? "-1" : "0"}" aria-pressed="${isOn}"
         aria-label="${isOn ? "\u03A3\u03B2\u03AE\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03B1\u03BC\u03BC\u03B1"}: ${this._escape(name)}">
         <div class="row">
@@ -647,7 +710,8 @@ button{font:inherit}
       if (this._expanded === null) {
         this._expanded = Boolean(this._config.expanded);
       }
-      const { style, mode, density } = resolveTheme(this._config, this._hass);
+      const theme = resolveTheme(this._config, this._hass);
+      const { style, mode, density } = theme;
       const unavailable = this._isUnavailable();
       const position = this._position();
       const targetPosition = this._targetPosition();
@@ -676,9 +740,9 @@ button{font:inherit}
         }
       }
       this.shadowRoot.innerHTML = `
-      ${styleTag(style, mode)}
+      ${styleTag(theme)}
       <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
-        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        style="--sp-tone:${tone}" data-style="${style}" data-mode="${mode}" data-surface="${theme.surface}" data-density="${density}">
         <div class="row">
           <div class="row head" style="flex:1" role="button" tabindex="${unavailable ? "-1" : "0"}"
             aria-expanded="${expanded}" aria-label="${expanded ? "\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1"} \u03C7\u03B5\u03B9\u03C1\u03B9\u03C3\u03C4\u03B7\u03C1\u03AF\u03C9\u03BD: ${this._escape(name)}">
@@ -1220,7 +1284,8 @@ button{font:inherit}
       if (!this.shadowRoot || !this._config) {
         return;
       }
-      const { style, mode: themeMode, density } = resolveTheme(this._config, this._hass);
+      const theme = resolveTheme(this._config, this._hass);
+      const { style, mode: themeMode, density } = theme;
       const unavailable = this._isUnavailable();
       const hasSource = this._isHelperMode() ? Boolean(this._state(this._config.current_temperature_entity)) : Boolean(this._entity());
       const current = this._currentTemperature();
@@ -1253,9 +1318,9 @@ button{font:inherit}
       if (this._config.boiler_entity) facts.push(["Boiler", boilerIsOn ? "\u0395\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0391\u03BD\u03B5\u03BD\u03B5\u03C1\u03B3\u03CC"]);
       if (this._config.eco_pause_entity) facts.push(["Eco Pause", ecoPauseIsOn ? "\u0395\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0391\u03BD\u03B5\u03BD\u03B5\u03C1\u03B3\u03CC"]);
       this.shadowRoot.innerHTML = `
-      ${styleTag(style, themeMode, ".target{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-btn-radius);background:rgba(var(--sp-tone),.08);font-size:17px;font-weight:800;color:var(--sp-text)}")}
+      ${styleTag(theme, ".target{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-btn-radius);background:rgba(var(--sp-tone),.08);font-size:17px;font-weight:800;color:var(--sp-text)}")}
       <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
-        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        style="--sp-tone:${tone}" data-style="${style}" data-mode="${themeMode}" data-surface="${theme.surface}" data-density="${density}">
         <div class="row head" role="button" tabindex="${unavailable ? "-1" : "0"}" aria-expanded="${expanded}"
           aria-label="${expanded ? "\u039B\u03B9\u03B3\u03CC\u03C4\u03B5\u03C1\u03B1" : "\u03A0\u03B5\u03C1\u03B9\u03C3\u03C3\u03CC\u03C4\u03B5\u03C1\u03B1"}: ${e(name)}">
           <div class="tile">${iconHtml(this._config.icon, autoIcon, e)}</div>
@@ -1346,6 +1411,7 @@ button{font:inherit}
     styles: STYLES,
     modes: MODES,
     densities: DENSITIES,
+    surfaces: SURFACES_LIST,
     cards: CARDS.map((c) => c.type),
     defaults: previous.defaults || {}
   };
