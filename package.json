@@ -1,0 +1,12 @@
+{
+  "name": "smart-pro-cards",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Smart Pro Cards — κάρτες Home Assistant",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! Smart Pro Cards — https://github.com/smartprosystempp-spec/smart-pro-cards */\" --outfile=dist/smart-pro-cards.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

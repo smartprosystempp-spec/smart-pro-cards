@@ -1,5 +1,5 @@
 {
-  "name": "Smart Pro System UI",
-  "render_readme": true,
-  "filename": "smart_pro_cards.js"
+  "name": "Smart Pro Cards",
+  "filename": "smart-pro-cards.js",
+  "render_readme": true
 }
