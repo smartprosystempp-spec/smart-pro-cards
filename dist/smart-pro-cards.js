@@ -6,110 +6,103 @@
   // src/core/theme.js
   var STYLES = ["modern", "solid"];
   var MODES = ["auto", "dark", "light"];
-  var PALETTES = {
-    modern: {
-      dark: null,
-      light: {
-        bg: "#ffffff",
-        border: "rgba(16, 36, 64, 0.10)",
-        text: "#0f1f33",
-        muted: "#5b6b80",
-        chip: "#f1f5fa",
-        chipBorder: "rgba(16, 36, 64, 0.08)",
-        shadow: "0 8px 22px rgba(16, 36, 64, 0.08)",
-        light: "#9a6700",
-        cover: "#0a6f9c",
-        heat: "#b25600",
-        cool: "#0a6f9c"
-      }
+  var DENSITIES = ["comfortable", "compact", "ultra-compact"];
+  var TONES = {
+    "modern-dark": { y: "255,214,77", b: "73,215,255", o: "255,173,92", g: "61,220,151", p: "194,173,255", t: "79,209,197", r: "255,125,138" },
+    "modern-light": { y: "154,103,0", b: "10,111,156", o: "178,86,0", g: "18,122,80", p: "91,63,208", t: "13,122,113", r: "184,48,60" },
+    "solid-dark": { accent: "59,142,234", r: "229,72,77" },
+    "solid-light": { accent: "29,95,196", r: "198,47,58" }
+  };
+  var SURFACES = {
+    "modern-dark": {
+      surface: "#0d1930",
+      sheen: "linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))",
+      border: "rgba(144,176,220,.18)",
+      text: "#f7fbff",
+      muted: "#91a2b9",
+      chip: "rgba(255,255,255,.045)",
+      chipBorder: "rgba(255,255,255,.08)",
+      btnText: "#d8e2ef",
+      track: "rgba(255,255,255,.12)",
+      knob: "#d8e2ef",
+      knobOn: "#0d1930",
+      shadow: "0 14px 34px rgba(0,0,0,.26)",
+      radius: "22px",
+      tile: "14px",
+      btn: "14px",
+      glow: ".15",
+      onBorder: ".38",
+      tileBg: ".16",
+      tileBorder: ".42",
+      tileFg: "tone"
     },
-    solid: {
-      dark: {
-        bg: "#151b23",
-        border: "#2a3441",
-        text: "#e8edf3",
-        muted: "#9aa7b5",
-        chip: "transparent",
-        chipBorder: "#2a3441",
-        shadow: "none",
-        accent: "#3b8eea",
-        radius: "10px",
-        tileRadius: "8px"
-      },
-      light: {
-        bg: "#f7f9fb",
-        border: "#c3ccd8",
-        text: "#111827",
-        muted: "#4b5563",
-        chip: "transparent",
-        chipBorder: "#c3ccd8",
-        shadow: "none",
-        accent: "#1d5fc4",
-        radius: "10px",
-        tileRadius: "8px"
-      }
+    "modern-light": {
+      surface: "#ffffff",
+      sheen: "none",
+      border: "rgba(16,36,64,.10)",
+      text: "#0f1f33",
+      muted: "#5b6b80",
+      chip: "#f1f5fa",
+      chipBorder: "rgba(16,36,64,.08)",
+      btnText: "#0f1f33",
+      track: "#dbe3ee",
+      knob: "#ffffff",
+      knobOn: "#ffffff",
+      shadow: "0 8px 22px rgba(16,36,64,.08)",
+      radius: "22px",
+      tile: "14px",
+      btn: "14px",
+      glow: ".10",
+      onBorder: ".45",
+      tileBg: ".13",
+      tileBorder: ".42",
+      tileFg: "tone"
+    },
+    "solid-dark": {
+      surface: "#151b23",
+      sheen: "none",
+      border: "#2a3441",
+      text: "#e8edf3",
+      muted: "#9aa7b5",
+      chip: "transparent",
+      chipBorder: "#2a3441",
+      btnText: "#e8edf3",
+      track: "#2a3441",
+      knob: "#e8edf3",
+      knobOn: "#ffffff",
+      shadow: "none",
+      radius: "10px",
+      tile: "8px",
+      btn: "8px",
+      glow: "0",
+      onBorder: "1",
+      tileBg: "1",
+      tileBorder: "1",
+      tileFg: "#ffffff"
+    },
+    "solid-light": {
+      surface: "#f7f9fb",
+      sheen: "none",
+      border: "#c3ccd8",
+      text: "#111827",
+      muted: "#4b5563",
+      chip: "transparent",
+      chipBorder: "#c3ccd8",
+      btnText: "#111827",
+      track: "#c9d1db",
+      knob: "#ffffff",
+      knobOn: "#ffffff",
+      shadow: "none",
+      radius: "10px",
+      tile: "8px",
+      btn: "8px",
+      glow: "0",
+      onBorder: "1",
+      tileBg: "1",
+      tileBorder: "1",
+      tileFg: "#ffffff"
     }
   };
-  function rgba(hex, alpha) {
-    const h = String(hex || "").replace("#", "");
-    if (h.length !== 6) return hex;
-    const n = parseInt(h, 16);
-    return `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${alpha})`;
-  }
-  var KINDS = {
-    light: { prefix: "--sp-", active: ".card.is-on", accent: "var(--sp-accent)" },
-    cover: { prefix: "--sp-cover-", active: ".card.is-active", accent: "var(--sp-cover-accent)" },
-    climate: { prefix: "--sp-climate-", active: ".card.is-active", accent: "var(--sp-climate-tone)" }
-  };
-  var cache = /* @__PURE__ */ new Map();
-  function themeCss(kind, style, mode) {
-    const key = `${kind}|${style}|${mode}`;
-    if (cache.has(key)) return cache.get(key);
-    const p = PALETTES[style]?.[mode];
-    const k = KINDS[kind];
-    if (!p || !k) {
-      cache.set(key, "");
-      return "";
-    }
-    const solid = style === "solid";
-    const pre = k.prefix;
-    const accent = solid ? p.accent : kind === "light" ? p.light : kind === "cover" ? p.cover : null;
-    let vars = `${pre}bg:${p.bg};${pre}border:${p.border};${pre}text:${p.text};${pre}muted:${p.muted};`;
-    if (kind === "climate") {
-      vars += `${pre}heat:${solid ? p.accent : p.heat};${pre}cool:${solid ? p.accent : p.cool};${pre}neutral:${p.muted};`;
-    } else {
-      vars += `${pre}accent:${accent};${pre}accent-soft:${rgba(accent, 0.14)};`;
-    }
-    const A = k.active;
-    const buttons = ".quick-action,.control,.temperature-button,.mode-button,.preset-button";
-    let css = `
-:host{${vars}}
-.card{box-shadow:${p.shadow} !important;}
-.icon-tile,${buttons},.fact{background:${p.chip} !important;border-color:${p.chipBorder} !important;}
-${buttons}{color:${p.text} !important;}
-.version{color:${p.muted} !important;}
-${A} .state,${A} .status{color:${k.accent} !important;}
-.control.active,.mode-button.active,.preset-button.active{color:${k.accent} !important;border-color:${k.accent} !important;}
-`;
-    if (!solid && kind !== "climate") {
-      css += `
-${A}{border-color:${rgba(accent, 0.45)} !important;}
-${A} .icon-tile{background:${rgba(accent, 0.14)} !important;border-color:${rgba(accent, 0.42)} !important;color:${accent} !important;box-shadow:none !important;}
-`;
-    }
-    if (solid) {
-      css += `
-.card{border-radius:${p.radius} !important;background:${p.bg} !important;}
-${A}{background:${p.bg} !important;border-color:${k.accent} !important;box-shadow:none !important;}
-.icon-tile{border-radius:${p.tileRadius} !important;box-shadow:none !important;}
-${A} .icon-tile{background:${k.accent} !important;border-color:${k.accent} !important;color:#ffffff !important;}
-.icon-tile::after{box-shadow:none !important;}
-${buttons}{border-radius:8px !important;box-shadow:none !important;}
-`;
-    }
-    cache.set(key, css);
-    return css;
-  }
   function defaults() {
     return typeof window !== "undefined" && window.SmartProCards && window.SmartProCards.defaults || {};
   }
@@ -120,34 +113,134 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
     if (mode === "auto") {
       mode = hass?.themes?.darkMode === false ? "light" : "dark";
     }
-    return { style, mode };
+    const density = DENSITIES.includes(config?.density) ? config.density : "compact";
+    return { style, mode, density };
   }
-  function themed(Base, kind) {
-    return class extends Base {
-      setConfig(config) {
-        this._spThemeConfig = { style: config?.style, mode: config?.mode };
-        super.setConfig(config);
-      }
-      _render() {
-        super._render();
-        this._spApplyTheme();
-      }
-      _spApplyTheme() {
-        const root = this.shadowRoot;
-        if (!root) return;
-        const { style, mode } = resolveTheme(this._spThemeConfig, this._hass);
-        const css = themeCss(kind, style, mode);
-        let el = root.querySelector("style[data-sp-theme]");
-        if (!el) {
-          el = document.createElement("style");
-          el.setAttribute("data-sp-theme", "");
-          root.appendChild(el);
-        }
-        if (el.textContent !== css) el.textContent = css;
-        this.setAttribute("data-sp-style", style);
-        this.setAttribute("data-sp-mode", mode);
-      }
-    };
+  function toneRgb(tone, style, mode) {
+    const t = TONES[`${style}-${mode}`] || TONES["modern-dark"];
+    if (tone === "r") return t.r;
+    return t.accent || t[tone] || t.b;
+  }
+  var tokenCache = /* @__PURE__ */ new Map();
+  function tokens(style, mode) {
+    const key = `${style}-${mode}`;
+    if (tokenCache.has(key)) return tokenCache.get(key);
+    const s = SURFACES[key] || SURFACES["modern-dark"];
+    const css = `:host{
+--sp-surface:${s.surface};--sp-sheen:${s.sheen};--sp-border:${s.border};--sp-text:${s.text};--sp-muted:${s.muted};
+--sp-chip:${s.chip};--sp-chip-border:${s.chipBorder};--sp-btn-text:${s.btnText};--sp-track:${s.track};
+--sp-knob:${s.knob};--sp-knob-on:${s.knobOn};--sp-shadow:${s.shadow};--sp-radius:${s.radius};--sp-tile-radius:${s.tile};--sp-btn-radius:${s.btn};
+--sp-glow:${s.glow};--sp-on-border:${s.onBorder};--sp-tile-bg:${s.tileBg};--sp-tile-border:${s.tileBorder};
+--sp-tile-fg:${s.tileFg === "tone" ? "rgb(var(--sp-tone))" : s.tileFg};
+--sp-alert:${toneRgb("r", style, mode)};
+}`;
+    tokenCache.set(key, css);
+    return css;
+  }
+  var BASE_CSS = `
+:host{display:block;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+button{font:inherit}
+.card{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--sp-border);border-radius:var(--sp-radius);
+  background:var(--sp-sheen),var(--sp-surface);box-shadow:var(--sp-shadow);color:var(--sp-text);
+  transition:border-color .15s ease,background .15s ease}
+.card.on{border-color:rgba(var(--sp-tone),var(--sp-on-border));
+  background:radial-gradient(130% 100% at 0 0,rgba(var(--sp-tone),var(--sp-glow)),transparent 55%),var(--sp-surface)}
+.card.alert{--sp-tone:var(--sp-alert)}
+.card.unavailable{opacity:.55}
+.card[data-density="comfortable"]{padding:18px;gap:16px}
+.card[data-density="ultra-compact"]{padding:10px 12px;gap:10px}
+.row{display:flex;align-items:center;gap:12px;min-width:0}
+.head{cursor:pointer;border-radius:calc(var(--sp-radius) - 6px);-webkit-tap-highlight-color:transparent;outline:none}
+.head:focus-visible,.card[role="button"]:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:3px}
+.card[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.tile{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-tile-radius);
+  background:var(--sp-chip);border:1px solid var(--sp-chip-border);color:var(--sp-muted);font-size:22px;line-height:1}
+.card[data-density="comfortable"] .tile{width:52px;height:52px}
+.card[data-density="ultra-compact"] .tile{width:36px;height:36px;font-size:18px}
+.card.on .tile{background:rgba(var(--sp-tone),var(--sp-tile-bg));border-color:rgba(var(--sp-tone),var(--sp-tile-border));color:var(--sp-tile-fg)}
+.tile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile ha-icon{--mdc-icon-size:22px;display:flex}
+.txt{flex:1;min-width:0}
+.name{margin:0;font-size:15px;font-weight:700;line-height:1.25;color:var(--sp-text);overflow-wrap:anywhere}
+.card[data-density="comfortable"] .name{font-size:16px}
+.card[data-density="ultra-compact"] .name{font-size:14px}
+.state{margin:2px 0 0;font-size:12.5px;font-weight:600;color:var(--sp-muted)}
+.card.on .state{color:rgb(var(--sp-tone))}
+.big{margin:0;font-size:24px;font-weight:800;line-height:1;white-space:nowrap;color:var(--sp-text)}
+.btn{min-width:44px;height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--sp-btn-radius);
+  border:1px solid var(--sp-chip-border);background:var(--sp-chip);color:var(--sp-btn-text);font-size:13px;font-weight:700;cursor:pointer}
+.btn:hover:not(:disabled){border-color:rgba(var(--sp-tone),.45)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.active{color:rgb(var(--sp-tone));border-color:rgba(var(--sp-tone),.6);background:rgba(var(--sp-tone),.10)}
+.btn:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:2px}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:32px;padding:0 12px;border-radius:99px;font-size:12px;min-width:0}
+.card[data-style="solid"] .chip{border-radius:6px}
+.sw{position:relative;width:46px;height:28px;flex:none;border-radius:99px;border:0;padding:0;background:var(--sp-track);cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--sp-knob);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s ease}
+.sw.on{background:rgb(var(--sp-tone))}
+.sw.on::after{left:22px;background:var(--sp-knob-on)}
+.card[data-style="solid"] .sw{border-radius:7px}
+.card[data-style="solid"] .sw::after{border-radius:4px}
+.sw:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:2px}
+.slider{display:flex;align-items:center;gap:12px}
+.range{flex:1;min-width:0;height:10px;margin:0;border-radius:99px;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background:linear-gradient(90deg,rgb(var(--sp-tone)) 0 var(--p,0%),var(--sp-track) var(--p,0%) 100%)}
+.card[data-style="solid"] .range{border-radius:4px}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid rgb(var(--sp-tone));box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid rgb(var(--sp-tone))}
+.range:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:4px}
+.pct{min-width:42px;text-align:right;font-size:13px;font-weight:700}
+.lb{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sp-muted)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fact{padding:10px 12px;border-radius:var(--sp-btn-radius);background:var(--sp-chip);border:1px solid var(--sp-chip-border)}
+.fact b{display:block;margin-top:2px;font-size:14px;color:var(--sp-text)}
+.fact span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sp-muted)}
+.chev{flex:none;color:var(--sp-muted);transition:transform .15s ease}
+.chev svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.open .chev{transform:rotate(180deg)}
+.ver{position:absolute;right:12px;bottom:6px;font-size:9px;font-weight:600;color:var(--sp-muted);opacity:.5;pointer-events:none}
+.card[data-density="ultra-compact"] .ver{display:none}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+`;
+  var PATHS = {
+    bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z",
+    blind: "M4 3h16M5 3v14M19 3v14M5 7h14M5 11h14M5 15h14M12 17v4",
+    thermo: "M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z",
+    snow: "M12 2v20M4 7l16 10M20 7L4 17",
+    flame: "M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z",
+    fan: "M12 12c0-4 1-8 4-8s2 5-4 8zM12 12c4 0 8 1 8 4s-5 2-8-4zM12 12c0 4-1 8-4 8s-2-5 4-8zM12 12c-4 0-8-1-8-4s5-2 8 4z",
+    drop: "M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z",
+    power: "M12 2v10M6.3 6.3a8 8 0 1 0 11.4 0",
+    up: "M6 15l6-6 6 6",
+    down: "M6 9l6 6 6-6",
+    stop: "M7 7h10v10H7z",
+    plus: "M12 5v14M5 12h14",
+    minus: "M5 12h14",
+    awning: "M3 5h18l-2 7H5zM4 5v16",
+    garage: "M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 16h10",
+    plug: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
+    tank: "M7 3h10v18H7zM10 7h4M12 11v6"
+  };
+  function iconHtml(icon, fallback, escape) {
+    const value = String(icon || "").trim();
+    if (value.startsWith("mdi:") || value.startsWith("hass:")) {
+      return `<ha-icon icon="${escape(value)}"></ha-icon>`;
+    }
+    const key = PATHS[value] ? value : !value ? fallback : null;
+    if (key && PATHS[key]) {
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[key]}"></path></svg>`;
+    }
+    return `<span aria-hidden="true">${escape(value)}</span>`;
+  }
+  function svg(name) {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name] || ""}"></path></svg>`;
+  }
+  function styleTag(style, mode, extra = "") {
+    return `<style>${tokens(style, mode)}${BASE_CSS}${extra}</style>`;
   }
 
   // src/cards/light.js
@@ -171,7 +264,7 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       }
       this._config = {
         name: "",
-        icon: "\u{1F4A1}",
+        icon: "",
         density: "compact",
         ...config
       };
@@ -252,339 +345,53 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       if (!this.shadowRoot || !this._config) {
         return;
       }
+      const { style, mode, density } = resolveTheme(this._config, this._hass);
       const entity = this._entity();
       const unavailable = this._isUnavailable(entity);
       const isOn = entity?.state === "on";
       const dimmable = this._isDimmable(entity);
-      const brightnessPct = this._brightnessPct(entity);
+      const pct = this._brightnessPct(entity);
       const name = this._displayName(entity);
-      const stateLabel = !entity ? "\u03A6\u03CC\u03C1\u03C4\u03C9\u03C3\u03B7\u2026" : unavailable ? "\u039C\u03B7 \u03B4\u03B9\u03B1\u03B8\u03AD\u03C3\u03B9\u03BC\u03BF" : isOn ? dimmable ? `\u0391\u03BD\u03B1\u03BC\u03BC\u03AD\u03BD\u03BF \xB7 ${brightnessPct}%` : "\u0391\u03BD\u03B1\u03BC\u03BC\u03AD\u03BD\u03BF" : dimmable ? `\u03A3\u03B2\u03B7\u03C3\u03C4\u03CC \xB7 ${brightnessPct}%` : "\u03A3\u03B2\u03B7\u03C3\u03C4\u03CC";
-      const density = ["comfortable", "compact", "ultra-compact"].includes(
-        this._config.density
-      ) ? this._config.density : "compact";
+      const stateLabel = !entity ? "\u0394\u03B5\u03BD \u03B2\u03C1\u03AD\u03B8\u03B7\u03BA\u03B5" : unavailable ? "\u039C\u03B7 \u03B4\u03B9\u03B1\u03B8\u03AD\u03C3\u03B9\u03BC\u03BF" : isOn ? dimmable ? `\u0391\u03BD\u03B1\u03BC\u03BC\u03AD\u03BD\u03BF \xB7 ${pct}%` : "\u0391\u03BD\u03B1\u03BC\u03BC\u03AD\u03BD\u03BF" : "\u03A3\u03B2\u03B7\u03C3\u03C4\u03CC";
+      const tone = toneRgb("y", style, mode);
+      const showSlider = dimmable && density !== "ultra-compact";
       this.shadowRoot.innerHTML = `
-      <style>
-        :host {
-          --sp-bg: rgba(13, 25, 48, 0.90);
-          --sp-border: rgba(144, 176, 220, 0.18);
-          --sp-text: #f7fbff;
-          --sp-muted: #91a2b9;
-          --sp-accent: #ffd64d;
-          --sp-accent-soft: rgba(255, 214, 77, 0.17);
-
-          display: block;
-          font-family:
-            Inter,
-            system-ui,
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            sans-serif;
-        }
-
-        .card {
-          position: relative;
-          display: grid;
-          grid-template-columns: auto minmax(0, 1fr);
-          align-items: center;
-          gap: 12px;
-          min-height: 68px;
-          padding: 12px 14px;
-          overflow: hidden;
-          border: 1px solid var(--sp-border);
-          border-radius: 18px;
-          background:
-            linear-gradient(
-              145deg,
-              rgba(255, 255, 255, 0.035),
-              transparent 45%
-            ),
-            var(--sp-bg);
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
-          color: var(--sp-text);
-          cursor: pointer;
-          user-select: none;
-          -webkit-tap-highlight-color: transparent;
-          transition:
-            transform 140ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            box-shadow 140ms ease;
-        }
-
-        .card.has-slider {
-          grid-template-rows: auto auto;
-          min-height: 96px;
-        }
-
-        .card[data-density="comfortable"] {
-          min-height: 92px;
-          padding: 18px;
-          gap: 15px;
-        }
-
-        .card[data-density="comfortable"].has-slider {
-          min-height: 124px;
-        }
-
-        .card[data-density="ultra-compact"] {
-          min-height: 54px;
-          padding: 8px 10px;
-          gap: 9px;
-          border-radius: 14px;
-        }
-
-        .card[data-density="ultra-compact"].has-slider {
-          min-height: 78px;
-        }
-
-        .card:hover:not(.is-unavailable) {
-          transform: translateY(-1px);
-          border-color: rgba(144, 176, 220, 0.32);
-        }
-
-        .card:active:not(.is-unavailable) {
-          transform: scale(0.992);
-        }
-
-        .card:focus-visible {
-          outline: 2px solid #49d7ff;
-          outline-offset: 2px;
-        }
-
-        .card.is-on {
-          border-color: rgba(255, 214, 77, 0.38);
-          background:
-            radial-gradient(
-              circle at 12% 25%,
-              var(--sp-accent-soft),
-              transparent 38%
-            ),
-            var(--sp-bg);
-        }
-
-        .card.is-unavailable {
-          cursor: not-allowed;
-          opacity: 0.58;
-        }
-
-        .icon-tile {
-          display: grid;
-          place-items: center;
-          width: 46px;
-          height: 46px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 14px;
-          background: rgba(255, 255, 255, 0.055);
-          color: var(--sp-muted);
-          transition:
-            background 140ms ease,
-            border-color 140ms ease,
-            color 140ms ease,
-            box-shadow 140ms ease;
-        }
-
-        .card[data-density="comfortable"] .icon-tile {
-          width: 56px;
-          height: 56px;
-          border-radius: 17px;
-        }
-
-        .card[data-density="ultra-compact"] .icon-tile {
-          width: 38px;
-          height: 38px;
-          border-radius: 12px;
-        }
-
-        .card.is-on .icon-tile {
-          border-color: rgba(255, 214, 77, 0.42);
-          background: var(--sp-accent-soft);
-          color: var(--sp-accent);
-          box-shadow: 0 0 24px rgba(255, 214, 77, 0.16);
-        }
-
-        .icon {
-          font-size: 23px;
-          line-height: 1;
-        }
-
-        .card[data-density="comfortable"] .icon {
-          font-size: 28px;
-        }
-
-        .card[data-density="ultra-compact"] .icon {
-          font-size: 19px;
-        }
-
-        .content {
-          min-width: 0;
-          padding-right: 8px;
-        }
-
-        .name {
-          overflow: hidden;
-          color: var(--sp-text);
-          font-size: 14px;
-          font-weight: 760;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .card[data-density="comfortable"] .name {
-          font-size: 16px;
-        }
-
-        .card[data-density="ultra-compact"] .name {
-          font-size: 12px;
-        }
-
-        .state {
-          margin-top: 4px;
-          color: var(--sp-muted);
-          font-size: 11px;
-          font-weight: 650;
-          line-height: 1.2;
-        }
-
-        .card.is-on .state {
-          color: #ffe88b;
-        }
-
-        .card[data-density="ultra-compact"] .state {
-          margin-top: 2px;
-          font-size: 10px;
-        }
-
-        .slider-row {
-          grid-column: 1 / -1;
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) 42px;
-          align-items: center;
-          gap: 10px;
-          padding: 2px 2px 0;
-          cursor: default;
-        }
-
-        .slider {
-          width: 100%;
-          height: 18px;
-          margin: 0;
-          accent-color: var(--sp-accent);
-          cursor: pointer;
-        }
-
-        .slider:focus-visible {
-          outline: 2px solid #49d7ff;
-          outline-offset: 3px;
-          border-radius: 999px;
-        }
-
-        .percent {
-          color: var(--sp-text);
-          font-size: 11px;
-          font-weight: 750;
-          text-align: right;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .card[data-density="ultra-compact"] .slider-row {
-          grid-template-columns: minmax(0, 1fr) 36px;
-          gap: 7px;
-        }
-
-        .card[data-density="ultra-compact"] .percent {
-          font-size: 10px;
-        }
-
-        .version {
-          position: absolute;
-          right: 9px;
-          bottom: 3px;
-          color: rgba(145, 162, 185, 0.32);
-          font-size: 8px;
-          pointer-events: none;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .card,
-          .icon-tile {
-            transition: none;
-          }
-        }
-      </style>
-
-      <article
-        class="card ${isOn ? "is-on" : ""} ${unavailable ? "is-unavailable" : ""} ${dimmable ? "has-slider" : ""}"
-        data-density="${density}"
-        role="button"
-        tabindex="${unavailable ? "-1" : "0"}"
-        aria-disabled="${unavailable ? "true" : "false"}"
-        aria-label="${isOn ? "\u03A3\u03B2\u03AE\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03B1\u03BC\u03BC\u03B1"}: ${this._escape(name)}"
-      >
-        <div class="icon-tile" aria-hidden="true">
-          <span class="icon">${this._escape(this._config.icon)}</span>
+      ${styleTag(style, mode)}
+      <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""}"
+        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}"
+        role="button" tabindex="${unavailable ? "-1" : "0"}" aria-pressed="${isOn}"
+        aria-label="${isOn ? "\u03A3\u03B2\u03AE\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03B1\u03BC\u03BC\u03B1"}: ${this._escape(name)}">
+        <div class="row">
+          <div class="tile">${iconHtml(this._config.icon, "bulb", (v) => this._escape(v))}</div>
+          <div class="txt"><p class="name">${this._escape(name)}</p><p class="state">${this._escape(stateLabel)}</p></div>
+          <button class="sw ${isOn ? "on" : ""}" type="button" tabindex="-1" aria-hidden="true" ${unavailable ? "disabled" : ""}></button>
         </div>
-
-        <div class="content">
-          <div class="name">${this._escape(name)}</div>
-          <div class="state">${this._escape(stateLabel)}</div>
-        </div>
-
-        ${dimmable ? `
-              <div class="slider-row">
-                <input
-                  class="slider"
-                  type="range"
-                  min="1"
-                  max="100"
-                  step="1"
-                  value="${brightnessPct}"
-                  aria-label="\u03A6\u03C9\u03C4\u03B5\u03B9\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 ${this._escape(name)}"
-                  ${unavailable ? "disabled" : ""}
-                />
-                <span class="percent">${brightnessPct}%</span>
-              </div>
-            ` : ""}
-
-        <span class="version">v${VERSION}</span>
-      </article>
-    `;
+        ${showSlider ? `
+          <div class="slider">
+            <input class="range" type="range" min="1" max="100" step="1" value="${pct}" style="--p:${pct}%"
+              ${unavailable ? "disabled" : ""} aria-label="\u03A6\u03C9\u03C4\u03B5\u03B9\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 ${this._escape(name)}">
+            <span class="pct">${pct}%</span>
+          </div>` : ""}
+        <span class="ver">v${VERSION}</span>
+      </div>`;
       const card = this.shadowRoot.querySelector(".card");
-      const slider = this.shadowRoot.querySelector(".slider");
-      const percent = this.shadowRoot.querySelector(".percent");
-      card?.addEventListener("click", (event) => {
-        this._toggle(event);
-      });
+      card?.addEventListener("click", (event) => this._toggle(event));
       card?.addEventListener("keydown", (event) => {
-        if (event.target === slider) {
-          return;
-        }
         if (event.key === "Enter" || event.key === " ") {
           this._toggle(event);
         }
       });
+      const slider = this.shadowRoot.querySelector(".range");
+      const pctLabel = this.shadowRoot.querySelector(".pct");
       if (slider) {
-        for (const eventName of [
-          "click",
-          "pointerdown",
-          "pointerup",
-          "mousedown",
-          "mouseup",
-          "touchstart",
-          "touchend"
-        ]) {
-          slider.addEventListener(eventName, (event) => {
-            event.stopPropagation();
-          });
+        for (const name2 of ["click", "pointerdown", "mousedown", "touchstart", "keydown"]) {
+          slider.addEventListener(name2, (event) => event.stopPropagation(), { passive: true });
         }
         slider.addEventListener("input", (event) => {
-          event.stopPropagation();
           const value = Math.round(Number(event.target.value) || 1);
           this._lastBrightnessPct = value;
-          if (percent) {
-            percent.textContent = `${value}%`;
-          }
+          slider.style.setProperty("--p", `${value}%`);
+          if (pctLabel) pctLabel.textContent = `${value}%`;
         });
         slider.addEventListener("change", (event) => {
           event.stopPropagation();
@@ -601,7 +408,7 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       this.attachShadow({ mode: "open" });
       this._config = null;
       this._hass = null;
-      this._expanded = false;
+      this._expanded = null;
       this._pendingPosition = null;
     }
     setConfig(config) {
@@ -614,7 +421,7 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       }
       this._config = {
         name: "",
-        icon: "mdi:window-shutter",
+        icon: "",
         density: "compact",
         show_position: true,
         ...config
@@ -837,541 +644,87 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       if (!this.shadowRoot || !this._config) {
         return;
       }
+      if (this._expanded === null) {
+        this._expanded = Boolean(this._config.expanded);
+      }
+      const { style, mode, density } = resolveTheme(this._config, this._hass);
       const unavailable = this._isUnavailable();
       const position = this._position();
       const targetPosition = this._targetPosition();
       const status = this._normalizedStatus();
-      const hasPosition = this._hasPosition();
-      const isMoving = status === "opening" || status === "closing";
-      const atClosed = position !== null && position <= 0;
-      const atOpen = position !== null && position >= 100;
+      const hasPosition = this._hasPosition() && this._config.show_position !== false;
+      const moving = status === "opening" || status === "closing";
+      const atClosed = position !== null ? position <= 0 : status === "closed";
+      const atOpen = position !== null ? position >= 100 : status === "open";
       const name = this._displayName();
       const stateLabel = this._statusLabel(status, position);
+      const isOn = moving || (position !== null ? position > 0 : status === "open");
+      const tone = toneRgb("b", style, mode);
+      const expanded = this._expanded && density !== "ultra-compact";
       if (this._pendingPosition !== null && targetPosition !== null && Math.abs(targetPosition - this._pendingPosition) <= 1) {
         this._pendingPosition = null;
       }
-      const density = ["comfortable", "compact", "ultra-compact"].includes(
-        this._config.density
-      ) ? this._config.density : "compact";
+      const shown = targetPosition ?? position ?? 0;
+      const dis = unavailable ? "disabled" : "";
+      let quick = "";
+      if (!expanded) {
+        if (moving) {
+          quick = `<button class="btn q-stop" type="button" ${dis} aria-label="\u03A3\u03C4\u03B1\u03BC\u03AC\u03C4\u03B7\u03BC\u03B1 ${this._escape(name)}">${svg("stop")}</button>`;
+        } else {
+          quick = `${!atOpen ? `<button class="btn q-open" type="button" ${dis} aria-label="\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 ${this._escape(name)}">${svg("up")}</button>` : ""}
+                 ${!atClosed ? `<button class="btn q-close" type="button" ${dis} aria-label="\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF ${this._escape(name)}">${svg("down")}</button>` : ""}`;
+        }
+      }
       this.shadowRoot.innerHTML = `
-      <style>
-        :host {
-          --sp-cover-bg: rgba(13, 25, 48, 0.90);
-          --sp-cover-border: rgba(144, 176, 220, 0.18);
-          --sp-cover-text: #f7fbff;
-          --sp-cover-muted: #91a2b9;
-          --sp-cover-accent: #49d7ff;
-          --sp-cover-accent-soft: rgba(73, 215, 255, 0.16);
-
-          display: block;
-          font-family:
-            Inter,
-            system-ui,
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            sans-serif;
-        }
-
-        button,
-        input {
-          font: inherit;
-        }
-
-        .card {
-          position: relative;
-          overflow: hidden;
-          border: 1px solid var(--sp-cover-border);
-          border-radius: 18px;
-          background:
-            linear-gradient(
-              145deg,
-              rgba(255, 255, 255, 0.035),
-              transparent 45%
-            ),
-            var(--sp-cover-bg);
-          box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
-          color: var(--sp-cover-text);
-          transition:
-            border-color 150ms ease,
-            background 150ms ease,
-            box-shadow 150ms ease;
-        }
-
-        .card.is-active {
-          border-color: rgba(73, 215, 255, 0.40);
-          background:
-            radial-gradient(
-              circle at 12% 20%,
-              var(--sp-cover-accent-soft),
-              transparent 38%
-            ),
-            var(--sp-cover-bg);
-        }
-
-        .card.is-unavailable {
-          opacity: 0.58;
-        }
-
-        .summary {
-          display: grid;
-          grid-template-columns: auto minmax(0, 1fr) auto;
-          align-items: center;
-          gap: 12px;
-          min-height: 68px;
-          padding: 12px 14px;
-          cursor: pointer;
-          user-select: none;
-          -webkit-tap-highlight-color: transparent;
-        }
-
-        .summary:hover:not(.disabled) {
-          background: rgba(255, 255, 255, 0.025);
-        }
-
-        .summary:focus-visible,
-        .control:focus-visible,
-        .position-slider:focus-visible {
-          outline: 2px solid var(--sp-cover-accent);
-          outline-offset: -2px;
-        }
-
-        .summary.disabled {
-          cursor: not-allowed;
-        }
-
-        .icon-tile {
-          display: grid;
-          place-items: center;
-          width: 46px;
-          height: 46px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 14px;
-          background: rgba(255, 255, 255, 0.055);
-          color: var(--sp-cover-muted);
-        }
-
-        .card.is-active .icon-tile {
-          border-color: rgba(73, 215, 255, 0.40);
-          background: var(--sp-cover-accent-soft);
-          color: var(--sp-cover-accent);
-          box-shadow: 0 0 24px rgba(73, 215, 255, 0.14);
-        }
-
-        ha-icon {
-          width: 24px;
-          height: 24px;
-        }
-
-        .content {
-          min-width: 0;
-        }
-
-        .name {
-          overflow: hidden;
-          color: var(--sp-cover-text);
-          font-size: 14px;
-          font-weight: 760;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .state {
-          margin-top: 4px;
-          color: var(--sp-cover-muted);
-          font-size: 11px;
-          font-weight: 650;
-          line-height: 1.2;
-        }
-
-        .card.is-active .state {
-          color: #9cecff;
-        }
-
-        .chevron {
-          display: grid;
-          place-items: center;
-          width: 32px;
-          height: 32px;
-          border-radius: 10px;
-          color: var(--sp-cover-muted);
-          transition: transform 150ms ease;
-        }
-
-        .card.is-expanded .chevron {
-          transform: rotate(180deg);
-        }
-
-        .quick-actions {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 6px;
-        }
-
-        .quick-action {
-          display: grid;
-          place-items: center;
-          width: 34px;
-          height: 34px;
-          padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 11px;
-          background: rgba(255, 255, 255, 0.045);
-          color: var(--sp-cover-muted);
-          cursor: pointer;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .quick-action:hover:not(:disabled) {
-          border-color: rgba(73, 215, 255, 0.34);
-          color: var(--sp-cover-text);
-        }
-
-        .quick-action:active:not(:disabled) {
-          transform: scale(0.95);
-        }
-
-        .quick-action:focus-visible {
-          outline: 2px solid var(--sp-cover-accent);
-          outline-offset: 2px;
-        }
-
-        .quick-action:disabled {
-          cursor: not-allowed;
-          opacity: 0.32;
-        }
-
-        .quick-action.quick-stop {
-          width: 74px;
-          border-color: rgba(73, 215, 255, 0.42);
-          background: var(--sp-cover-accent-soft);
-          color: var(--sp-cover-accent);
-        }
-
-        .details {
-          display: grid;
-          gap: 12px;
-          padding: 0 14px 14px;
-          border-top: 1px solid rgba(255, 255, 255, 0.055);
-        }
-
-        .controls {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 8px;
-          padding-top: 12px;
-        }
-
-        .control {
-          display: grid;
-          place-items: center;
-          min-height: 44px;
-          padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 13px;
-          background: rgba(255, 255, 255, 0.045);
-          color: var(--sp-cover-muted);
-          cursor: pointer;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .control:hover:not(:disabled) {
-          border-color: rgba(73, 215, 255, 0.30);
-          color: var(--sp-cover-text);
-        }
-
-        .control:active:not(:disabled) {
-          transform: scale(0.97);
-        }
-
-        .control.active {
-          border-color: rgba(73, 215, 255, 0.44);
-          background: var(--sp-cover-accent-soft);
-          color: var(--sp-cover-accent);
-        }
-
-        .control.stop {
-          color: #d8e2ef;
-        }
-
-        .control:disabled {
-          cursor: not-allowed;
-          opacity: 0.45;
-        }
-
-        .position-row {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) 44px;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .position-slider {
-          width: 100%;
-          height: 18px;
-          margin: 0;
-          accent-color: var(--sp-cover-accent);
-          cursor: pointer;
-        }
-
-        .position-value {
-          color: var(--sp-cover-text);
-          font-size: 11px;
-          font-weight: 760;
-          text-align: right;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .version {
-          position: absolute;
-          right: 9px;
-          bottom: 3px;
-          color: rgba(145, 162, 185, 0.30);
-          font-size: 8px;
-          pointer-events: none;
-        }
-
-        .card[data-density="comfortable"] .summary {
-          min-height: 92px;
-          padding: 18px;
-          gap: 15px;
-        }
-
-        .card[data-density="comfortable"] .icon-tile {
-          width: 56px;
-          height: 56px;
-          border-radius: 17px;
-        }
-
-        .card[data-density="comfortable"] .name {
-          font-size: 16px;
-        }
-
-        .card[data-density="ultra-compact"] {
-          border-radius: 14px;
-        }
-
-        .card[data-density="ultra-compact"] .summary {
-          min-height: 54px;
-          padding: 8px 10px;
-          gap: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .icon-tile {
-          width: 38px;
-          height: 38px;
-          border-radius: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .name {
-          font-size: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .state,
-        .card[data-density="ultra-compact"] .position-value {
-          font-size: 10px;
-        }
-
-        .card[data-density="ultra-compact"] .details {
-          gap: 8px;
-          padding: 0 10px 10px;
-        }
-
-        .card[data-density="ultra-compact"] .controls {
-          gap: 6px;
-          padding-top: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .control {
-          min-height: 38px;
-          border-radius: 11px;
-        }
-
-        .card[data-density="ultra-compact"] .quick-action {
-          width: 30px;
-          height: 30px;
-          border-radius: 10px;
-        }
-
-        .card[data-density="ultra-compact"] .quick-action.quick-stop {
-          width: 62px;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .card,
-          .chevron,
-          .control,
-          .quick-action {
-            transition: none;
-          }
-        }
-      </style>
-
-      <article
-        class="card ${this._expanded ? "is-expanded" : ""} ${status === "opening" || status === "closing" || (position ?? 0) > 0 ? "is-active" : ""} ${unavailable ? "is-unavailable" : ""}"
-        data-density="${density}"
-      >
-        <div
-          class="summary ${unavailable ? "disabled" : ""}"
-          role="button"
-          tabindex="${unavailable ? "-1" : "0"}"
-          aria-expanded="${this._expanded ? "true" : "false"}"
-          aria-disabled="${unavailable ? "true" : "false"}"
-          aria-label="${this._expanded ? "\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1"} \u03C7\u03B5\u03B9\u03C1\u03B9\u03C3\u03C4\u03B7\u03C1\u03AF\u03C9\u03BD \u03B3\u03B9\u03B1 ${this._escape(name)}"
-        >
-          <div class="icon-tile" aria-hidden="true">
-            <ha-icon icon="${this._escape(this._config.icon)}"></ha-icon>
+      ${styleTag(style, mode)}
+      <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
+        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        <div class="row">
+          <div class="row head" style="flex:1" role="button" tabindex="${unavailable ? "-1" : "0"}"
+            aria-expanded="${expanded}" aria-label="${expanded ? "\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1"} \u03C7\u03B5\u03B9\u03C1\u03B9\u03C3\u03C4\u03B7\u03C1\u03AF\u03C9\u03BD: ${this._escape(name)}">
+            <div class="tile">${iconHtml(this._config.icon, "blind", (v) => this._escape(v))}</div>
+            <div class="txt"><p class="name">${this._escape(name)}</p><p class="state">${this._escape(stateLabel)}</p></div>
           </div>
-
-          <div class="content">
-            <div class="name">${this._escape(name)}</div>
-            <div class="state">${this._escape(stateLabel)}</div>
-          </div>
-
-          ${this._expanded ? `
-                <div class="chevron" aria-hidden="true">
-                  <ha-icon icon="mdi:chevron-down"></ha-icon>
-                </div>
-              ` : isMoving ? `
-                  <div class="quick-actions">
-                    <button
-                      class="quick-action quick-stop quick-stop-command"
-                      type="button"
-                      aria-label="\u0386\u03BC\u03B5\u03C3\u03BF \u03C3\u03C4\u03B1\u03BC\u03AC\u03C4\u03B7\u03BC\u03B1 ${this._escape(name)}"
-                      ${unavailable ? "disabled" : ""}
-                    >
-                      <ha-icon icon="mdi:stop"></ha-icon>
-                    </button>
-                  </div>
-                ` : `
-                  <div class="quick-actions">
-                    <button
-                      class="quick-action quick-close"
-                      type="button"
-                      aria-label="\u0393\u03C1\u03AE\u03B3\u03BF\u03C1\u03BF \u03BA\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF ${this._escape(name)}"
-                      ${unavailable || atClosed ? "disabled" : ""}
-                    >
-                      <ha-icon icon="mdi:chevron-left"></ha-icon>
-                    </button>
-
-                    <button
-                      class="quick-action quick-open"
-                      type="button"
-                      aria-label="\u0393\u03C1\u03AE\u03B3\u03BF\u03C1\u03BF \u03AC\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 ${this._escape(name)}"
-                      ${unavailable || atOpen ? "disabled" : ""}
-                    >
-                      <ha-icon icon="mdi:chevron-right"></ha-icon>
-                    </button>
-                  </div>
-                `}
+          ${quick}
+          ${density !== "ultra-compact" ? `<span class="chev" aria-hidden="true">${svg("down")}</span>` : ""}
         </div>
-
-        ${this._expanded ? `
-              <div class="details">
-                <div class="controls">
-                  <button
-                    class="control close ${status === "closing" ? "active" : ""}"
-                    type="button"
-                    aria-label="\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF ${this._escape(name)}"
-                    ${unavailable || atClosed ? "disabled" : ""}
-                  >
-                    <ha-icon icon="mdi:chevron-left"></ha-icon>
-                  </button>
-
-                  <button
-                    class="control stop"
-                    type="button"
-                    aria-label="\u03A3\u03C4\u03B1\u03BC\u03AC\u03C4\u03B7\u03BC\u03B1 ${this._escape(name)}"
-                    ${unavailable ? "disabled" : ""}
-                  >
-                    <ha-icon icon="mdi:stop"></ha-icon>
-                  </button>
-
-                  <button
-                    class="control open ${status === "opening" ? "active" : ""}"
-                    type="button"
-                    aria-label="\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 ${this._escape(name)}"
-                    ${unavailable || atOpen ? "disabled" : ""}
-                  >
-                    <ha-icon icon="mdi:chevron-right"></ha-icon>
-                  </button>
-                </div>
-
-                ${hasPosition ? `
-                      <div class="position-row">
-                        <input
-                          class="position-slider"
-                          type="range"
-                          min="0"
-                          max="100"
-                          step="1"
-                          value="${targetPosition ?? position ?? 0}"
-                          aria-label="\u0398\u03AD\u03C3\u03B7 ${this._escape(name)}"
-                          ${unavailable ? "disabled" : ""}
-                        />
-                        <span class="position-value">${targetPosition ?? position ?? 0}%</span>
-                      </div>
-                    ` : ""}
-              </div>
-            ` : ""}
-
-        <span class="version">v${VERSION}</span>
-      </article>
-    `;
-      const summary = this.shadowRoot.querySelector(".summary");
-      const openButton = this.shadowRoot.querySelector(".open");
-      const stopButton = this.shadowRoot.querySelector(".stop");
-      const closeButton = this.shadowRoot.querySelector(".close");
-      const quickOpenButton = this.shadowRoot.querySelector(".quick-open");
-      const quickCloseButton = this.shadowRoot.querySelector(".quick-close");
-      const quickStopButton = this.shadowRoot.querySelector(".quick-stop-command");
-      const slider = this.shadowRoot.querySelector(".position-slider");
-      const positionValue = this.shadowRoot.querySelector(".position-value");
-      summary?.addEventListener("click", (event) => {
-        this._toggleExpanded(event);
+        ${expanded ? `
+          <div class="btns">
+            <button class="btn open-b ${status === "opening" ? "active" : ""}" type="button" ${dis || (atOpen && !moving ? "disabled" : "")} aria-label="\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1 ${this._escape(name)}">${svg("up")}</button>
+            <button class="btn stop-b" type="button" ${dis} aria-label="\u03A3\u03C4\u03B1\u03BC\u03AC\u03C4\u03B7\u03BC\u03B1 ${this._escape(name)}">${svg("stop")}</button>
+            <button class="btn close-b ${status === "closing" ? "active" : ""}" type="button" ${dis || (atClosed && !moving ? "disabled" : "")} aria-label="\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF ${this._escape(name)}">${svg("down")}</button>
+          </div>
+          ${hasPosition ? `
+            <div class="slider">
+              <input class="range" type="range" min="0" max="100" step="1" value="${shown}" style="--p:${shown}%" ${dis}
+                aria-label="\u0398\u03AD\u03C3\u03B7 ${this._escape(name)}">
+              <span class="pct">${shown}%</span>
+            </div>` : ""}` : ""}
+        <span class="ver">v${VERSION}</span>
+      </div>`;
+      const $ = (sel) => this.shadowRoot.querySelector(sel);
+      const head = $(".head");
+      head?.addEventListener("click", (event) => this._toggleExpanded(event));
+      head?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") this._toggleExpanded(event);
       });
-      summary?.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          this._toggleExpanded(event);
-        }
-      });
-      openButton?.addEventListener("click", (event) => this._open(event));
-      stopButton?.addEventListener("click", (event) => this._stop(event));
-      closeButton?.addEventListener("click", (event) => this._close(event));
-      quickOpenButton?.addEventListener("click", (event) => this._open(event));
-      quickCloseButton?.addEventListener("click", (event) => this._close(event));
-      quickStopButton?.addEventListener("click", (event) => this._stop(event));
+      $(".q-open")?.addEventListener("click", (event) => this._open(event));
+      $(".q-close")?.addEventListener("click", (event) => this._close(event));
+      $(".q-stop")?.addEventListener("click", (event) => this._stop(event));
+      $(".open-b")?.addEventListener("click", (event) => this._open(event));
+      $(".stop-b")?.addEventListener("click", (event) => this._stop(event));
+      $(".close-b")?.addEventListener("click", (event) => this._close(event));
+      const slider = $(".range");
+      const pctLabel = $(".pct");
       if (slider) {
-        for (const eventName of [
-          "click",
-          "pointerdown",
-          "pointerup",
-          "mousedown",
-          "mouseup",
-          "touchstart",
-          "touchend"
-        ]) {
-          slider.addEventListener(eventName, (event) => {
-            event.stopPropagation();
-          });
+        for (const n of ["click", "pointerdown", "mousedown", "touchstart", "keydown"]) {
+          slider.addEventListener(n, (event) => event.stopPropagation(), { passive: true });
         }
         slider.addEventListener("input", (event) => {
-          event.stopPropagation();
           const value = this._clampPosition(event.target.value) ?? 0;
           this._pendingPosition = value;
-          if (positionValue) {
-            positionValue.textContent = `${value}%`;
-          }
+          slider.style.setProperty("--p", `${value}%`);
+          if (pctLabel) pctLabel.textContent = `${value}%`;
         });
         slider.addEventListener("change", (event) => {
           event.stopPropagation();
@@ -1401,7 +754,7 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       }
       this._config = {
         name: "",
-        icon: "mdi:thermostat",
+        icon: "",
         density: "compact",
         show_humidity: true,
         show_presets: true,
@@ -1575,7 +928,7 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       }
       const step = this._temperatureStep();
       const decimals = step < 1 || Math.abs(Number(value) % 1) > 1e-3 ? 1 : 0;
-      const formatted = Number(value).toFixed(decimals);
+      const formatted = Number(value).toFixed(decimals).replace(".", ",");
       return includeUnit ? `${formatted}${this._unit()}` : formatted;
     }
     _formatTarget(target = this._target()) {
@@ -1867,10 +1220,10 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       if (!this.shadowRoot || !this._config) {
         return;
       }
+      const { style, mode: themeMode, density } = resolveTheme(this._config, this._hass);
       const unavailable = this._isUnavailable();
-      const entity = this._entity();
-      const hasSource = this._isHelperMode() ? Boolean(this._state(this._config.current_temperature_entity)) : Boolean(entity);
-      const currentTemperature = this._currentTemperature();
+      const hasSource = this._isHelperMode() ? Boolean(this._state(this._config.current_temperature_entity)) : Boolean(this._entity());
+      const current = this._currentTemperature();
       const target = this._target();
       const humidity = this._humidity();
       const mode = this._hvacMode();
@@ -1880,791 +1233,72 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
       const boilerIsOn = this._boilerIsOn();
       const ecoPauseIsOn = this._ecoPauseIsOn();
       const name = this._displayName();
-      const tone = this._tone();
-      const targetText = this._formatTarget(target);
-      const currentText = this._formatTemperature(currentTemperature);
-      const progress = this._dialProgress();
-      const statusText = !hasSource ? "\u03A6\u03CC\u03C1\u03C4\u03C9\u03C3\u03B7\u2026" : unavailable ? "\u039C\u03B7 \u03B4\u03B9\u03B1\u03B8\u03AD\u03C3\u03B9\u03BC\u03BF" : ecoPauseIsOn ? `Eco Pause \xB7 \u03A3\u03C4\u03CC\u03C7\u03BF\u03C2 ${targetText}` : `${this._actionLabel()} \xB7 \u03A3\u03C4\u03CC\u03C7\u03BF\u03C2 ${targetText}`;
+      const toneKey = this._tone();
+      const short = (text) => String(text).replace("\xB0C", "\xB0");
+      const targetText = short(this._formatTarget(target));
+      const currentText = short(this._formatTemperature(current));
+      const statusText = !hasSource ? "\u03A6\u03CC\u03C1\u03C4\u03C9\u03C3\u03B7\u2026" : unavailable ? "\u039C\u03B7 \u03B4\u03B9\u03B1\u03B8\u03AD\u03C3\u03B9\u03BC\u03BF" : ecoPauseIsOn ? `Eco Pause \xB7 \u03C3\u03C4\u03CC\u03C7\u03BF\u03C2 ${targetText}` : `${this._actionLabel()} \xB7 \u03C3\u03C4\u03CC\u03C7\u03BF\u03C2 ${targetText}`;
+      const toneLetter = { heat: "o", "heat-idle": "o", cool: "b", "cool-idle": "b", dry: "p", fan: "t" }[toneKey] || "b";
+      const tone = toneRgb(toneLetter, style, themeMode);
+      const isOn = Boolean(mode) && mode !== "off" && !unavailable;
+      const autoIcon = { heat: "flame", "heat-idle": "flame", cool: "snow", "cool-idle": "snow", dry: "drop", fan: "fan" }[toneKey] || "thermo";
+      const compact = density === "ultra-compact";
+      const expanded = this._expanded && !compact;
+      const dis = unavailable ? "disabled" : "";
+      const e = (v) => this._escape(v);
+      const facts = [];
+      facts.push(["\u039A\u03B1\u03C4\u03AC\u03C3\u03C4\u03B1\u03C3\u03B7", this._actionLabel()]);
+      if (this._config.show_humidity && humidity !== null) facts.push(["\u03A5\u03B3\u03C1\u03B1\u03C3\u03AF\u03B1", `${Math.round(humidity)}%`]);
+      if (activePreset && !(this._config.show_presets && presets.length)) facts.push(["\u03A3\u03B5\u03BD\u03AC\u03C1\u03B9\u03BF", this._presetLabel(activePreset)]);
+      if (this._config.boiler_entity) facts.push(["Boiler", boilerIsOn ? "\u0395\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0391\u03BD\u03B5\u03BD\u03B5\u03C1\u03B3\u03CC"]);
+      if (this._config.eco_pause_entity) facts.push(["Eco Pause", ecoPauseIsOn ? "\u0395\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0391\u03BD\u03B5\u03BD\u03B5\u03C1\u03B3\u03CC"]);
       this.shadowRoot.innerHTML = `
-      <style>
-        :host {
-          --sp-climate-bg: rgba(13, 25, 48, 0.92);
-          --sp-climate-border: rgba(144, 176, 220, 0.18);
-          --sp-climate-text: #f7fbff;
-          --sp-climate-muted: #91a2b9;
-          --sp-climate-heat: #ffad4d;
-          --sp-climate-cool: #49d7ff;
-          --sp-climate-dry: #c897ff;
-          --sp-climate-fan: #6ee7c8;
-          --sp-climate-neutral: #91a2b9;
-          --sp-climate-tone: var(--sp-climate-neutral);
-          --sp-climate-tone-soft: rgba(145, 162, 185, 0.12);
-
-          display: block;
-          font-family:
-            Inter,
-            system-ui,
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            sans-serif;
-        }
-
-        button {
-          font: inherit;
-        }
-
-        .card[data-tone="heat"],
-        .card[data-tone="heat-idle"] {
-          --sp-climate-tone: var(--sp-climate-heat);
-          --sp-climate-tone-soft: rgba(255, 173, 77, 0.15);
-        }
-
-        .card[data-tone="cool"],
-        .card[data-tone="cool-idle"] {
-          --sp-climate-tone: var(--sp-climate-cool);
-          --sp-climate-tone-soft: rgba(73, 215, 255, 0.15);
-        }
-
-        .card[data-tone="dry"] {
-          --sp-climate-tone: var(--sp-climate-dry);
-          --sp-climate-tone-soft: rgba(200, 151, 255, 0.15);
-        }
-
-        .card[data-tone="fan"] {
-          --sp-climate-tone: var(--sp-climate-fan);
-          --sp-climate-tone-soft: rgba(110, 231, 200, 0.14);
-        }
-
-        .card[data-tone="off"] {
-          --sp-climate-tone: #77869a;
-          --sp-climate-tone-soft: rgba(119, 134, 154, 0.10);
-        }
-
-        .card {
-          position: relative;
-          overflow: hidden;
-          border: 1px solid var(--sp-climate-border);
-          border-radius: 20px;
-          background:
-            radial-gradient(
-              circle at 88% 10%,
-              var(--sp-climate-tone-soft),
-              transparent 36%
-            ),
-            linear-gradient(
-              145deg,
-              rgba(255, 255, 255, 0.035),
-              transparent 48%
-            ),
-            var(--sp-climate-bg);
-          box-shadow: 0 16px 38px rgba(0, 0, 0, 0.28);
-          color: var(--sp-climate-text);
-          transition:
-            border-color 160ms ease,
-            background 160ms ease,
-            box-shadow 160ms ease;
-        }
-
-        .card.is-active {
-          border-color: color-mix(
-            in srgb,
-            var(--sp-climate-tone) 42%,
-            transparent
-          );
-          box-shadow:
-            0 16px 38px rgba(0, 0, 0, 0.28),
-            0 0 30px color-mix(
-              in srgb,
-              var(--sp-climate-tone) 11%,
-              transparent
-            );
-        }
-
-        .card.is-unavailable {
-          opacity: 0.58;
-        }
-
-        .summary {
-          display: grid;
-          grid-template-columns: auto minmax(0, 1fr) auto;
-          align-items: center;
-          gap: 13px;
-          min-height: 82px;
-          padding: 14px 15px;
-          cursor: pointer;
-          user-select: none;
-          -webkit-tap-highlight-color: transparent;
-        }
-
-        .summary:hover:not(.disabled) {
-          background: rgba(255, 255, 255, 0.022);
-        }
-
-        .summary.disabled {
-          cursor: not-allowed;
-        }
-
-        .summary:focus-visible,
-        .temperature-button:focus-visible,
-        .mode-button:focus-visible,
-        .preset-button:focus-visible {
-          outline: 2px solid var(--sp-climate-tone);
-          outline-offset: 2px;
-        }
-
-        .icon-tile {
-          position: relative;
-          display: grid;
-          place-items: center;
-          width: 50px;
-          height: 50px;
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 16px;
-          background: rgba(255, 255, 255, 0.05);
-          color: var(--sp-climate-tone);
-        }
-
-        .icon-tile::after {
-          content: "";
-          position: absolute;
-          width: 7px;
-          height: 7px;
-          right: 5px;
-          bottom: 5px;
-          border: 2px solid var(--sp-climate-bg);
-          border-radius: 999px;
-          background: var(--sp-climate-tone);
-          box-shadow: 0 0 12px var(--sp-climate-tone);
-        }
-
-        ha-icon {
-          width: 25px;
-          height: 25px;
-        }
-
-        .summary-content {
-          min-width: 0;
-        }
-
-        .name-line {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          min-width: 0;
-        }
-
-        .name {
-          overflow: hidden;
-          color: var(--sp-climate-text);
-          font-size: 14px;
-          font-weight: 780;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .mode-badge {
-          flex: 0 0 auto;
-          max-width: 98px;
-          overflow: hidden;
-          padding: 4px 7px;
-          border: 1px solid color-mix(
-            in srgb,
-            var(--sp-climate-tone) 32%,
-            transparent
-          );
-          border-radius: 999px;
-          background: var(--sp-climate-tone-soft);
-          color: var(--sp-climate-tone);
-          font-size: 9px;
-          font-weight: 820;
-          letter-spacing: 0.35px;
-          text-overflow: ellipsis;
-          text-transform: uppercase;
-          white-space: nowrap;
-        }
-
-        .status {
-          margin-top: 5px;
-          overflow: hidden;
-          color: var(--sp-climate-muted);
-          font-size: 11px;
-          font-weight: 650;
-          line-height: 1.25;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .current-block {
-          min-width: 72px;
-          text-align: right;
-        }
-
-        .current-temperature {
-          color: var(--sp-climate-text);
-          font-size: 24px;
-          font-weight: 850;
-          line-height: 1;
-          letter-spacing: -0.8px;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .current-caption {
-          margin-top: 5px;
-          color: var(--sp-climate-muted);
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-          text-transform: uppercase;
-        }
-
-        .details {
-          display: grid;
-          gap: 15px;
-          padding: 14px 15px 16px;
-          border-top: 1px solid rgba(255, 255, 255, 0.055);
-        }
-
-        .temperature-stage {
-          display: grid;
-          grid-template-columns: 52px minmax(0, 1fr) 52px;
-          align-items: center;
-          gap: 11px;
-        }
-
-        .temperature-button {
-          display: grid;
-          place-items: center;
-          width: 52px;
-          height: 52px;
-          padding: 0;
-          border: 1px solid rgba(255, 255, 255, 0.09);
-          border-radius: 16px;
-          background: rgba(255, 255, 255, 0.045);
-          color: var(--sp-climate-text);
-          cursor: pointer;
-          font-size: 25px;
-          font-weight: 350;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .temperature-button:hover:not(:disabled) {
-          border-color: color-mix(
-            in srgb,
-            var(--sp-climate-tone) 40%,
-            transparent
-          );
-          background: var(--sp-climate-tone-soft);
-          color: var(--sp-climate-tone);
-        }
-
-        .temperature-button:active:not(:disabled) {
-          transform: scale(0.96);
-        }
-
-        .temperature-button:disabled {
-          cursor: not-allowed;
-          opacity: 0.4;
-        }
-
-        .dial {
-          position: relative;
-          display: grid;
-          place-items: center;
-          width: min(176px, 100%);
-          aspect-ratio: 1;
-          margin: 0 auto;
-        }
-
-        .dial-ring {
-          position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          background:
-            conic-gradient(
-              from 225deg,
-              var(--sp-climate-tone) 0deg,
-              var(--sp-climate-tone) var(--dial-progress),
-              rgba(255, 255, 255, 0.085) var(--dial-progress),
-              rgba(255, 255, 255, 0.085) 270deg,
-              transparent 270deg,
-              transparent 360deg
-            );
-          filter: drop-shadow(
-            0 0 13px
-            color-mix(
-              in srgb,
-              var(--sp-climate-tone) 18%,
-              transparent
-            )
-          );
-          -webkit-mask:
-            radial-gradient(
-              circle,
-              transparent 59%,
-              #000 60%,
-              #000 69%,
-              transparent 70%
-            );
-          mask:
-            radial-gradient(
-              circle,
-              transparent 59%,
-              #000 60%,
-              #000 69%,
-              transparent 70%
-            );
-        }
-
-        .dial-center {
-          position: relative;
-          z-index: 1;
-          display: grid;
-          place-items: center;
-          text-align: center;
-        }
-
-        .target-caption {
-          color: var(--sp-climate-muted);
-          font-size: 10px;
-          font-weight: 780;
-          letter-spacing: 0.7px;
-          text-transform: uppercase;
-        }
-
-        .target-temperature {
-          margin-top: 5px;
-          color: var(--sp-climate-text);
-          font-size: clamp(28px, 5vw, 42px);
-          font-weight: 900;
-          line-height: 1;
-          letter-spacing: -1.5px;
-          font-variant-numeric: tabular-nums;
-        }
-
-        .dial-current {
-          margin-top: 7px;
-          color: var(--sp-climate-tone);
-          font-size: 11px;
-          font-weight: 750;
-        }
-
-        .facts {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-          gap: 8px;
-        }
-
-        .fact {
-          min-width: 0;
-          padding: 9px 10px;
-          border: 1px solid rgba(255, 255, 255, 0.065);
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.028);
-        }
-
-        .fact-label {
-          color: var(--sp-climate-muted);
-          font-size: 9px;
-          font-weight: 750;
-          letter-spacing: 0.45px;
-          text-transform: uppercase;
-        }
-
-        .fact-value {
-          margin-top: 4px;
-          overflow: hidden;
-          color: var(--sp-climate-text);
-          font-size: 12px;
-          font-weight: 760;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .section {
-          display: grid;
-          gap: 8px;
-        }
-
-        .section-title {
-          color: var(--sp-climate-muted);
-          font-size: 9px;
-          font-weight: 800;
-          letter-spacing: 0.65px;
-          text-transform: uppercase;
-        }
-
-        .button-list {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 7px;
-        }
-
-        .mode-button,
-        .preset-button {
-          min-height: 34px;
-          padding: 0 11px;
-          border: 1px solid rgba(255, 255, 255, 0.075);
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.035);
-          color: var(--sp-climate-muted);
-          cursor: pointer;
-          font-size: 10px;
-          font-weight: 760;
-          transition:
-            transform 120ms ease,
-            border-color 140ms ease,
-            background 140ms ease,
-            color 140ms ease;
-        }
-
-        .mode-button:hover:not(:disabled),
-        .preset-button:hover:not(:disabled) {
-          color: var(--sp-climate-text);
-        }
-
-        .mode-button:active:not(:disabled),
-        .preset-button:active:not(:disabled) {
-          transform: scale(0.97);
-        }
-
-        .mode-button.active,
-        .preset-button.active {
-          border-color: color-mix(
-            in srgb,
-            var(--sp-climate-tone) 42%,
-            transparent
-          );
-          background: var(--sp-climate-tone-soft);
-          color: var(--sp-climate-tone);
-        }
-
-        .mode-button:disabled,
-        .preset-button:disabled {
-          cursor: not-allowed;
-          opacity: 0.42;
-        }
-
-        .version {
-          position: absolute;
-          right: 9px;
-          bottom: 3px;
-          color: rgba(145, 162, 185, 0.30);
-          font-size: 8px;
-          pointer-events: none;
-        }
-
-        .card[data-density="comfortable"] .summary {
-          min-height: 96px;
-          padding: 18px;
-        }
-
-        .card[data-density="comfortable"] .icon-tile {
-          width: 58px;
-          height: 58px;
-          border-radius: 18px;
-        }
-
-        .card[data-density="comfortable"] .name {
-          font-size: 16px;
-        }
-
-        .card[data-density="comfortable"] .current-temperature {
-          font-size: 28px;
-        }
-
-        .card[data-density="comfortable"] .details {
-          padding: 18px;
-        }
-
-        .card[data-density="ultra-compact"] {
-          border-radius: 15px;
-        }
-
-        .card[data-density="ultra-compact"] .summary {
-          min-height: 61px;
-          padding: 9px 10px;
-          gap: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .icon-tile {
-          width: 39px;
-          height: 39px;
-          border-radius: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .name {
-          font-size: 12px;
-        }
-
-        .card[data-density="ultra-compact"] .status {
-          margin-top: 3px;
-          font-size: 9px;
-        }
-
-        .card[data-density="ultra-compact"] .current-temperature {
-          font-size: 19px;
-        }
-
-        .card[data-density="ultra-compact"] .current-caption {
-          display: none;
-        }
-
-        .card[data-density="ultra-compact"] .mode-badge {
-          display: none;
-        }
-
-        .card[data-density="ultra-compact"] .details {
-          gap: 11px;
-          padding: 11px 10px 12px;
-        }
-
-        .card[data-density="ultra-compact"] .temperature-stage {
-          grid-template-columns: 42px minmax(0, 1fr) 42px;
-          gap: 7px;
-        }
-
-        .card[data-density="ultra-compact"] .temperature-button {
-          width: 42px;
-          height: 42px;
-          border-radius: 13px;
-        }
-
-        .card[data-density="ultra-compact"] .dial {
-          width: min(140px, 100%);
-        }
-
-        @media (max-width: 390px) {
-          .summary {
-            grid-template-columns: auto minmax(0, 1fr) 66px;
-          }
-
-          .mode-badge {
-            display: none;
-          }
-
-          .temperature-stage {
-            grid-template-columns: 46px minmax(0, 1fr) 46px;
-            gap: 8px;
-          }
-
-          .temperature-button {
-            width: 46px;
-            height: 46px;
-          }
-
-          .dial {
-            width: min(150px, 100%);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .card,
-          .temperature-button,
-          .mode-button,
-          .preset-button {
-            transition: none;
-          }
-        }
-      </style>
-
-      <article
-        class="card ${["heating", "cooling", "drying", "fan"].includes(this._hvacAction()) ? "is-active" : ""} ${unavailable ? "is-unavailable" : ""}"
-        data-tone="${this._escape(tone)}"
-        data-density="${this._escape(this._config.density)}"
-      >
-        <div
-          class="summary ${unavailable ? "disabled" : ""}"
-          role="button"
-          tabindex="${unavailable ? "-1" : "0"}"
-          aria-expanded="${this._expanded ? "true" : "false"}"
-          aria-disabled="${unavailable ? "true" : "false"}"
-          aria-label="${this._expanded ? "\u039A\u03BB\u03B5\u03AF\u03C3\u03B9\u03BC\u03BF" : "\u0386\u03BD\u03BF\u03B9\u03B3\u03BC\u03B1"} \u03C7\u03B5\u03B9\u03C1\u03B9\u03C3\u03C4\u03B7\u03C1\u03AF\u03C9\u03BD \u03B3\u03B9\u03B1 ${this._escape(name)}"
-        >
-          <div class="icon-tile" aria-hidden="true">
-            <ha-icon icon="${this._escape(this._config.icon)}"></ha-icon>
-          </div>
-
-          <div class="summary-content">
-            <div class="name-line">
-              <div class="name">${this._escape(name)}</div>
-              <span class="mode-badge">${this._escape(this._modeLabel(mode))}</span>
-            </div>
-            <div class="status">${this._escape(statusText)}</div>
-          </div>
-
-          <div class="current-block">
-            <div class="current-temperature">${this._escape(currentText)}</div>
-            <div class="current-caption">\u03A7\u03CE\u03C1\u03BF\u03C2</div>
-          </div>
+      ${styleTag(style, themeMode, ".target{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-btn-radius);background:rgba(var(--sp-tone),.08);font-size:17px;font-weight:800;color:var(--sp-text)}")}
+      <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
+        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        <div class="row head" role="button" tabindex="${unavailable ? "-1" : "0"}" aria-expanded="${expanded}"
+          aria-label="${expanded ? "\u039B\u03B9\u03B3\u03CC\u03C4\u03B5\u03C1\u03B1" : "\u03A0\u03B5\u03C1\u03B9\u03C3\u03C3\u03CC\u03C4\u03B5\u03C1\u03B1"}: ${e(name)}">
+          <div class="tile">${iconHtml(this._config.icon, autoIcon, e)}</div>
+          <div class="txt"><p class="name">${e(name)}</p><p class="state">${e(statusText)}</p></div>
+          <p class="big">${e(currentText)}</p>
         </div>
-
-        ${this._expanded ? `
-              <div class="details">
-                <div class="temperature-stage">
-                  <button
-                    class="temperature-button temperature-down"
-                    type="button"
-                    aria-label="\u039C\u03B5\u03AF\u03C9\u03C3\u03B7 \u03B5\u03C0\u03B9\u03B8\u03C5\u03BC\u03B7\u03C4\u03AE\u03C2 \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1\u03C2"
-                    ${unavailable || !target ? "disabled" : ""}
-                  >
-                    \u2212
-                  </button>
-
-                  <div
-                    class="dial"
-                    style="--dial-progress: ${progress}deg;"
-                    aria-label="\u0395\u03C0\u03B9\u03B8\u03C5\u03BC\u03B7\u03C4\u03AE \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1 ${this._escape(targetText)}"
-                  >
-                    <div class="dial-ring" aria-hidden="true"></div>
-                    <div class="dial-center">
-                      <div class="target-caption">\u0395\u03C0\u03B9\u03B8\u03C5\u03BC\u03B7\u03C4\u03AE</div>
-                      <div class="target-temperature">${this._escape(targetText)}</div>
-                      <div class="dial-current">\u03A7\u03CE\u03C1\u03BF\u03C2 ${this._escape(currentText)}</div>
-                    </div>
-                  </div>
-
-                  <button
-                    class="temperature-button temperature-up"
-                    type="button"
-                    aria-label="\u0391\u03CD\u03BE\u03B7\u03C3\u03B7 \u03B5\u03C0\u03B9\u03B8\u03C5\u03BC\u03B7\u03C4\u03AE\u03C2 \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1\u03C2"
-                    ${unavailable || !target ? "disabled" : ""}
-                  >
-                    +
-                  </button>
-                </div>
-
-                <div class="facts">
-                  <div class="fact">
-                    <div class="fact-label">\u039A\u03B1\u03C4\u03AC\u03C3\u03C4\u03B1\u03C3\u03B7</div>
-                    <div class="fact-value">${this._escape(this._actionLabel())}</div>
-                  </div>
-
-                  ${this._config.show_humidity && humidity !== null ? `
-                        <div class="fact">
-                          <div class="fact-label">\u03A5\u03B3\u03C1\u03B1\u03C3\u03AF\u03B1</div>
-                          <div class="fact-value">${Math.round(humidity)}%</div>
-                        </div>
-                      ` : ""}
-
-                  ${activePreset ? `
-                        <div class="fact">
-                          <div class="fact-label">Preset</div>
-                          <div class="fact-value">${this._escape(this._presetLabel(activePreset))}</div>
-                        </div>
-                      ` : ""}
-
-                  ${this._config.boiler_entity ? `
-                        <div class="fact">
-                          <div class="fact-label">Boiler</div>
-                          <div class="fact-value">${boilerIsOn ? "\u0395\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0391\u03BD\u03B5\u03BD\u03B5\u03C1\u03B3\u03CC"}</div>
-                        </div>
-                      ` : ""}
-
-                  ${this._config.eco_pause_entity ? `
-                        <div class="fact">
-                          <div class="fact-label">Eco Pause</div>
-                          <div class="fact-value">${ecoPauseIsOn ? "\u0395\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0391\u03BD\u03B5\u03BD\u03B5\u03C1\u03B3\u03CC"}</div>
-                        </div>
-                      ` : ""}
-                </div>
-
-                ${this._config.show_boiler && this._config.boiler_entity ? `
-                      <div class="section">
-                        <div class="section-title">\u0396\u03B5\u03C3\u03C4\u03CC \u03BD\u03B5\u03C1\u03CC</div>
-                        <div class="button-list">
-                          <button
-                            class="preset-button boiler-button ${boilerIsOn ? "active" : ""}"
-                            type="button"
-                            ${unavailable ? "disabled" : ""}
-                          >
-                            ${boilerIsOn ? "Boiler \u03B5\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0395\u03BD\u03B5\u03C1\u03B3\u03BF\u03C0\u03BF\u03AF\u03B7\u03C3\u03B7 boiler"}
-                          </button>
-                        </div>
-                      </div>
-                    ` : ""}
-
-                ${modes.length ? `
-                      <div class="section">
-                        <div class="section-title">\u039B\u03B5\u03B9\u03C4\u03BF\u03C5\u03C1\u03B3\u03AF\u03B1</div>
-                        <div class="button-list">
-                          ${modes.map(
-        (availableMode) => `
-                                <button
-                                  class="mode-button ${availableMode === mode ? "active" : ""}"
-                                  type="button"
-                                  data-mode="${this._escape(availableMode)}"
-                                  ${unavailable ? "disabled" : ""}
-                                >
-                                  ${this._escape(this._modeLabel(availableMode))}
-                                </button>
-                              `
-      ).join("")}
-                        </div>
-                      </div>
-                    ` : ""}
-
-                ${this._config.show_presets && presets.length ? `
-                      <div class="section">
-                        <div class="section-title">\u03A3\u03B5\u03BD\u03AC\u03C1\u03B9\u03BF</div>
-                        <div class="button-list">
-                          ${presets.map(
-        (preset) => `
-                                <button
-                                  class="preset-button ${preset === activePreset ? "active" : ""}"
-                                  type="button"
-                                  data-preset="${this._escape(preset)}"
-                                  ${unavailable ? "disabled" : ""}
-                                >
-                                  ${this._escape(this._presetLabel(preset))}
-                                </button>
-                              `
-      ).join("")}
-                        </div>
-                      </div>
-                    ` : ""}
-              </div>
-            ` : ""}
-
-        <span class="version">v${VERSION}</span>
-      </article>
-    `;
-      const summary = this.shadowRoot.querySelector(".summary");
-      const downButton = this.shadowRoot.querySelector(".temperature-down");
-      const upButton = this.shadowRoot.querySelector(".temperature-up");
-      const boilerButton = this.shadowRoot.querySelector(".boiler-button");
-      summary?.addEventListener("click", (event) => {
-        this._toggleExpanded(event);
+        ${compact ? "" : `
+          <div class="row" style="gap:8px">
+            <button class="btn t-down" type="button" ${dis || (!target || !isOn ? "disabled" : "")} aria-label="\u039C\u03B5\u03AF\u03C9\u03C3\u03B7 \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1\u03C2">${svg("minus")}</button>
+            <div class="target" aria-live="polite" aria-label="\u0395\u03C0\u03B9\u03B8\u03C5\u03BC\u03B7\u03C4\u03AE \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1 ${e(targetText)}">${e(targetText)}</div>
+            <button class="btn t-up" type="button" ${dis || (!target || !isOn ? "disabled" : "")} aria-label="\u0391\u03CD\u03BE\u03B7\u03C3\u03B7 \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1\u03C2">${svg("plus")}</button>
+          </div>
+          ${modes.length ? `
+            <div class="chips" role="group" aria-label="\u039B\u03B5\u03B9\u03C4\u03BF\u03C5\u03C1\u03B3\u03AF\u03B1">
+              ${modes.map((m) => `<button class="btn chip mode-b ${m === mode ? "active" : ""}" type="button" data-mode="${e(m)}" ${dis}>${e(this._modeLabel(m))}</button>`).join("")}
+            </div>` : ""}`}
+        ${expanded ? `
+          <div class="facts">${facts.map(([k, v]) => `<div class="fact"><span>${e(k)}</span><b>${e(v)}</b></div>`).join("")}</div>
+          ${this._config.show_presets && presets.length ? `
+            <div><p class="lb">\u03A3\u03B5\u03BD\u03AC\u03C1\u03B9\u03BF</p><div class="chips">
+              ${presets.map((p) => `<button class="btn chip preset-b ${p === activePreset ? "active" : ""}" type="button" data-preset="${e(p)}" ${dis}>${e(this._presetLabel(p))}</button>`).join("")}
+            </div></div>` : ""}
+          ${this._config.show_boiler && this._config.boiler_entity ? `
+            <div><p class="lb">\u0396\u03B5\u03C3\u03C4\u03CC \u03BD\u03B5\u03C1\u03CC</p>
+              <button class="btn boiler-b ${boilerIsOn ? "active" : ""}" type="button" ${dis}>${boilerIsOn ? "Boiler \u03B5\u03BD\u03B5\u03C1\u03B3\u03CC" : "\u0395\u03BD\u03B5\u03C1\u03B3\u03BF\u03C0\u03BF\u03AF\u03B7\u03C3\u03B7 boiler"}</button>
+            </div>` : ""}` : ""}
+        <span class="ver">v${VERSION}</span>
+      </div>`;
+      const $ = (sel) => this.shadowRoot.querySelector(sel);
+      const head = $(".head");
+      head?.addEventListener("click", (event) => this._toggleExpanded(event));
+      head?.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") this._toggleExpanded(event);
       });
-      summary?.addEventListener("keydown", (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          this._toggleExpanded(event);
-        }
-      });
-      downButton?.addEventListener("click", (event) => {
-        this._adjustTarget(-1, event);
-      });
-      upButton?.addEventListener("click", (event) => {
-        this._adjustTarget(1, event);
-      });
-      boilerButton?.addEventListener("click", (event) => {
-        this._toggleBoiler(event);
-      });
-      this.shadowRoot.querySelectorAll(".mode-button").forEach((button) => {
-        button.addEventListener("click", (event) => {
-          this._setMode(button.dataset.mode, event);
-        });
-      });
-      this.shadowRoot.querySelectorAll(".preset-button").forEach((button) => {
-        button.addEventListener("click", (event) => {
-          this._setPreset(button.dataset.preset, event);
-        });
-      });
+      $(".t-down")?.addEventListener("click", (event) => this._adjustTarget(-1, event));
+      $(".t-up")?.addEventListener("click", (event) => this._adjustTarget(1, event));
+      $(".boiler-b")?.addEventListener("click", (event) => this._toggleBoiler(event));
+      this.shadowRoot.querySelectorAll(".mode-b").forEach(
+        (b) => b.addEventListener("click", (event) => this._setMode(b.dataset.mode, event))
+      );
+      this.shadowRoot.querySelectorAll(".preset-b").forEach(
+        (b) => b.addEventListener("click", (event) => this._setPreset(b.dataset.preset, event))
+      );
     }
   };
 
@@ -2672,19 +1306,19 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
   var CARDS = [
     {
       type: "smart-pro-light-card",
-      element: themed(SmartProLightCard, "light"),
+      element: SmartProLightCard,
       name: "Smart Pro Light Card",
       description: "\u039A\u03AC\u03C1\u03C4\u03B1 \u03C6\u03C9\u03C4\u03B9\u03C3\u03BC\u03BF\u03CD \u03BC\u03B5 \u03B1\u03C5\u03C4\u03CC\u03BC\u03B1\u03C4\u03B7 \u03B1\u03BD\u03B1\u03B3\u03BD\u03CE\u03C1\u03B9\u03C3\u03B7 \u03B1\u03C0\u03BB\u03BF\u03CD ON/OFF \u03AE dimmer."
     },
     {
       type: "smart-pro-cover-card",
-      element: themed(SmartProCoverCard, "cover"),
+      element: SmartProCoverCard,
       name: "Smart Pro Cover Card",
       description: "\u039A\u03AC\u03C1\u03C4\u03B1 \u03C1\u03BF\u03BB\u03BF\u03CD \u03BC\u03B5 \u03B1\u03BD\u03AC\u03C0\u03C4\u03C5\u03BE\u03B7 \u03C7\u03B5\u03B9\u03C1\u03B9\u03C3\u03C4\u03B7\u03C1\u03AF\u03C9\u03BD \u03BA\u03B1\u03B9 \u03C0\u03C1\u03BF\u03B1\u03B9\u03C1\u03B5\u03C4\u03B9\u03BA\u03AE \u03B8\u03AD\u03C3\u03B7 0\u2013100%."
     },
     {
       type: "smart-pro-thermostat-card",
-      element: themed(SmartProThermostatCard, "climate"),
+      element: SmartProThermostatCard,
       name: "Smart Pro Thermostat Card",
       description: "\u0398\u03B5\u03C1\u03BC\u03BF\u03C3\u03C4\u03AC\u03C4\u03B7\u03C2 \u03B3\u03B9\u03B1 climate.* \u03AE \u03B3\u03B9\u03B1 helpers."
     }
@@ -2711,6 +1345,7 @@ ${buttons}{border-radius:8px !important;box-shadow:none !important;}
     version: VERSION,
     styles: STYLES,
     modes: MODES,
+    densities: DENSITIES,
     cards: CARDS.map((c) => c.type),
     defaults: previous.defaults || {}
   };
