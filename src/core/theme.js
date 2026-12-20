@@ -1,133 +1,62 @@
 /*
- * Smart Pro Cards — θέματα εμφάνισης
+ * Smart Pro Cards — κοινό σύστημα σχεδίασης
  *
  * Κάθε κάρτα δέχεται:
- *   style: "modern" | "solid"         (προεπιλογή: modern)
- *   mode:  "auto" | "dark" | "light"  (προεπιλογή: auto = ακολουθεί το θέμα του Home Assistant)
+ *   style:   "modern" | "solid"               (προεπιλογή: modern)
+ *   mode:    "auto" | "dark" | "light"        (προεπιλογή: auto = ακολουθεί το θέμα του Home Assistant)
+ *   density: "comfortable" | "compact" | "ultra-compact"
  *
- * Το Modern Dark είναι η αρχική εμφάνιση των καρτών και δεν αλλάζει τίποτα.
- * Τα υπόλοιπα προσθέτουν ένα στρώμα CSS πάνω από την κάρτα.
+ * Τα χρώματα κατηγορίας (τόνοι):
+ *   y φως · b ρολά/ψύξη · o θέρμανση · g ασφάλεια · p ενέργεια/πολυμέσα · t νερό · r προσοχή
+ * Στο στιβαρό στυλ όλοι οι τόνοι γίνονται ένα χρώμα, εκτός από το κόκκινο της προσοχής.
  */
 
 export const STYLES = ["modern", "solid"];
 export const MODES = ["auto", "dark", "light"];
+export const DENSITIES = ["comfortable", "compact", "ultra-compact"];
 
-export const PALETTES = {
-  modern: {
-    dark: null,
-    light: {
-      bg: "#ffffff",
-      border: "rgba(16, 36, 64, 0.10)",
-      text: "#0f1f33",
-      muted: "#5b6b80",
-      chip: "#f1f5fa",
-      chipBorder: "rgba(16, 36, 64, 0.08)",
-      shadow: "0 8px 22px rgba(16, 36, 64, 0.08)",
-      light: "#9a6700",
-      cover: "#0a6f9c",
-      heat: "#b25600",
-      cool: "#0a6f9c",
-    },
-  },
-  solid: {
-    dark: {
-      bg: "#151b23",
-      border: "#2a3441",
-      text: "#e8edf3",
-      muted: "#9aa7b5",
-      chip: "transparent",
-      chipBorder: "#2a3441",
-      shadow: "none",
-      accent: "#3b8eea",
-      radius: "10px",
-      tileRadius: "8px",
-    },
-    light: {
-      bg: "#f7f9fb",
-      border: "#c3ccd8",
-      text: "#111827",
-      muted: "#4b5563",
-      chip: "transparent",
-      chipBorder: "#c3ccd8",
-      shadow: "none",
-      accent: "#1d5fc4",
-      radius: "10px",
-      tileRadius: "8px",
-    },
-  },
+const TONES = {
+  "modern-dark": { y: "255,214,77", b: "73,215,255", o: "255,173,92", g: "61,220,151", p: "194,173,255", t: "79,209,197", r: "255,125,138" },
+  "modern-light": { y: "154,103,0", b: "10,111,156", o: "178,86,0", g: "18,122,80", p: "91,63,208", t: "13,122,113", r: "184,48,60" },
+  "solid-dark": { accent: "59,142,234", r: "229,72,77" },
+  "solid-light": { accent: "29,95,196", r: "198,47,58" },
 };
 
-function rgba(hex, alpha) {
-  const h = String(hex || "").replace("#", "");
-  if (h.length !== 6) return hex;
-  const n = parseInt(h, 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
-const KINDS = {
-  light: { prefix: "--sp-", active: ".card.is-on", accent: "var(--sp-accent)" },
-  cover: { prefix: "--sp-cover-", active: ".card.is-active", accent: "var(--sp-cover-accent)" },
-  climate: { prefix: "--sp-climate-", active: ".card.is-active", accent: "var(--sp-climate-tone)" },
+const SURFACES = {
+  "modern-dark": {
+    surface: "#0d1930",
+    sheen: "linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))",
+    border: "rgba(144,176,220,.18)", text: "#f7fbff", muted: "#91a2b9",
+    chip: "rgba(255,255,255,.045)", chipBorder: "rgba(255,255,255,.08)", btnText: "#d8e2ef",
+    track: "rgba(255,255,255,.12)", knob: "#d8e2ef", knobOn: "#0d1930",
+    shadow: "0 14px 34px rgba(0,0,0,.26)", radius: "22px", tile: "14px", btn: "14px",
+    glow: ".15", onBorder: ".38", tileBg: ".16", tileBorder: ".42", tileFg: "tone",
+  },
+  "modern-light": {
+    surface: "#ffffff", sheen: "none",
+    border: "rgba(16,36,64,.10)", text: "#0f1f33", muted: "#5b6b80",
+    chip: "#f1f5fa", chipBorder: "rgba(16,36,64,.08)", btnText: "#0f1f33",
+    track: "#dbe3ee", knob: "#ffffff", knobOn: "#ffffff",
+    shadow: "0 8px 22px rgba(16,36,64,.08)", radius: "22px", tile: "14px", btn: "14px",
+    glow: ".10", onBorder: ".45", tileBg: ".13", tileBorder: ".42", tileFg: "tone",
+  },
+  "solid-dark": {
+    surface: "#151b23", sheen: "none",
+    border: "#2a3441", text: "#e8edf3", muted: "#9aa7b5",
+    chip: "transparent", chipBorder: "#2a3441", btnText: "#e8edf3",
+    track: "#2a3441", knob: "#e8edf3", knobOn: "#ffffff",
+    shadow: "none", radius: "10px", tile: "8px", btn: "8px",
+    glow: "0", onBorder: "1", tileBg: "1", tileBorder: "1", tileFg: "#ffffff",
+  },
+  "solid-light": {
+    surface: "#f7f9fb", sheen: "none",
+    border: "#c3ccd8", text: "#111827", muted: "#4b5563",
+    chip: "transparent", chipBorder: "#c3ccd8", btnText: "#111827",
+    track: "#c9d1db", knob: "#ffffff", knobOn: "#ffffff",
+    shadow: "none", radius: "10px", tile: "8px", btn: "8px",
+    glow: "0", onBorder: "1", tileBg: "1", tileBorder: "1", tileFg: "#ffffff",
+  },
 };
-
-const cache = new Map();
-
-export function themeCss(kind, style, mode) {
-  const key = `${kind}|${style}|${mode}`;
-  if (cache.has(key)) return cache.get(key);
-
-  const p = PALETTES[style]?.[mode];
-  const k = KINDS[kind];
-  if (!p || !k) {
-    cache.set(key, "");
-    return "";
-  }
-
-  const solid = style === "solid";
-  const pre = k.prefix;
-  const accent = solid ? p.accent : kind === "light" ? p.light : kind === "cover" ? p.cover : null;
-
-  let vars = `${pre}bg:${p.bg};${pre}border:${p.border};${pre}text:${p.text};${pre}muted:${p.muted};`;
-  if (kind === "climate") {
-    vars += `${pre}heat:${solid ? p.accent : p.heat};${pre}cool:${solid ? p.accent : p.cool};${pre}neutral:${p.muted};`;
-  } else {
-    vars += `${pre}accent:${accent};${pre}accent-soft:${rgba(accent, 0.14)};`;
-  }
-
-  const A = k.active;
-  const buttons = ".quick-action,.control,.temperature-button,.mode-button,.preset-button";
-
-  let css = `
-:host{${vars}}
-.card{box-shadow:${p.shadow} !important;}
-.icon-tile,${buttons},.fact{background:${p.chip} !important;border-color:${p.chipBorder} !important;}
-${buttons}{color:${p.text} !important;}
-.version{color:${p.muted} !important;}
-${A} .state,${A} .status{color:${k.accent} !important;}
-.control.active,.mode-button.active,.preset-button.active{color:${k.accent} !important;border-color:${k.accent} !important;}
-`;
-
-  if (!solid && kind !== "climate") {
-    css += `
-${A}{border-color:${rgba(accent, 0.45)} !important;}
-${A} .icon-tile{background:${rgba(accent, 0.14)} !important;border-color:${rgba(accent, 0.42)} !important;color:${accent} !important;box-shadow:none !important;}
-`;
-  }
-
-  if (solid) {
-    css += `
-.card{border-radius:${p.radius} !important;background:${p.bg} !important;}
-${A}{background:${p.bg} !important;border-color:${k.accent} !important;box-shadow:none !important;}
-.icon-tile{border-radius:${p.tileRadius} !important;box-shadow:none !important;}
-${A} .icon-tile{background:${k.accent} !important;border-color:${k.accent} !important;color:#ffffff !important;}
-.icon-tile::after{box-shadow:none !important;}
-${buttons}{border-radius:8px !important;box-shadow:none !important;}
-`;
-  }
-
-  cache.set(key, css);
-  return css;
-}
 
 function defaults() {
   return (typeof window !== "undefined" && window.SmartProCards && window.SmartProCards.defaults) || {};
@@ -140,41 +69,144 @@ export function resolveTheme(config, hass) {
   if (mode === "auto") {
     mode = hass?.themes?.darkMode === false ? "light" : "dark";
   }
-  return { style, mode };
+  const density = DENSITIES.includes(config?.density) ? config.density : "compact";
+  return { style, mode, density };
 }
 
-/**
- * Τυλίγει μια κάρτα ώστε μετά από κάθε σχεδίαση να εφαρμόζεται το θέμα.
- */
-export function themed(Base, kind) {
-  return class extends Base {
-    setConfig(config) {
-      this._spThemeConfig = { style: config?.style, mode: config?.mode };
-      super.setConfig(config);
-    }
+/** Τιμή RGB ενός τόνου για τον συνδυασμό στυλ/εμφάνισης. */
+export function toneRgb(tone, style, mode) {
+  const t = TONES[`${style}-${mode}`] || TONES["modern-dark"];
+  if (tone === "r") return t.r;
+  return t.accent || t[tone] || t.b;
+}
 
-    _render() {
-      super._render();
-      this._spApplyTheme();
-    }
+const tokenCache = new Map();
 
-    _spApplyTheme() {
-      const root = this.shadowRoot;
-      if (!root) return;
+export function tokens(style, mode) {
+  const key = `${style}-${mode}`;
+  if (tokenCache.has(key)) return tokenCache.get(key);
+  const s = SURFACES[key] || SURFACES["modern-dark"];
+  const css = `:host{
+--sp-surface:${s.surface};--sp-sheen:${s.sheen};--sp-border:${s.border};--sp-text:${s.text};--sp-muted:${s.muted};
+--sp-chip:${s.chip};--sp-chip-border:${s.chipBorder};--sp-btn-text:${s.btnText};--sp-track:${s.track};
+--sp-knob:${s.knob};--sp-knob-on:${s.knobOn};--sp-shadow:${s.shadow};--sp-radius:${s.radius};--sp-tile-radius:${s.tile};--sp-btn-radius:${s.btn};
+--sp-glow:${s.glow};--sp-on-border:${s.onBorder};--sp-tile-bg:${s.tileBg};--sp-tile-border:${s.tileBorder};
+--sp-tile-fg:${s.tileFg === "tone" ? "rgb(var(--sp-tone))" : s.tileFg};
+--sp-alert:${toneRgb("r", style, mode)};
+}`;
+  tokenCache.set(key, css);
+  return css;
+}
 
-      const { style, mode } = resolveTheme(this._spThemeConfig, this._hass);
-      const css = themeCss(kind, style, mode);
+/** Κοινό CSS όλων των καρτών. Ο τόνος ορίζεται με --sp-tone (R,G,B) στην κάρτα. */
+export const BASE_CSS = `
+:host{display:block;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+button{font:inherit}
+.card{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--sp-border);border-radius:var(--sp-radius);
+  background:var(--sp-sheen),var(--sp-surface);box-shadow:var(--sp-shadow);color:var(--sp-text);
+  transition:border-color .15s ease,background .15s ease}
+.card.on{border-color:rgba(var(--sp-tone),var(--sp-on-border));
+  background:radial-gradient(130% 100% at 0 0,rgba(var(--sp-tone),var(--sp-glow)),transparent 55%),var(--sp-surface)}
+.card.alert{--sp-tone:var(--sp-alert)}
+.card.unavailable{opacity:.55}
+.card[data-density="comfortable"]{padding:18px;gap:16px}
+.card[data-density="ultra-compact"]{padding:10px 12px;gap:10px}
+.row{display:flex;align-items:center;gap:12px;min-width:0}
+.head{cursor:pointer;border-radius:calc(var(--sp-radius) - 6px);-webkit-tap-highlight-color:transparent;outline:none}
+.head:focus-visible,.card[role="button"]:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:3px}
+.card[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.tile{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-tile-radius);
+  background:var(--sp-chip);border:1px solid var(--sp-chip-border);color:var(--sp-muted);font-size:22px;line-height:1}
+.card[data-density="comfortable"] .tile{width:52px;height:52px}
+.card[data-density="ultra-compact"] .tile{width:36px;height:36px;font-size:18px}
+.card.on .tile{background:rgba(var(--sp-tone),var(--sp-tile-bg));border-color:rgba(var(--sp-tone),var(--sp-tile-border));color:var(--sp-tile-fg)}
+.tile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile ha-icon{--mdc-icon-size:22px;display:flex}
+.txt{flex:1;min-width:0}
+.name{margin:0;font-size:15px;font-weight:700;line-height:1.25;color:var(--sp-text);overflow-wrap:anywhere}
+.card[data-density="comfortable"] .name{font-size:16px}
+.card[data-density="ultra-compact"] .name{font-size:14px}
+.state{margin:2px 0 0;font-size:12.5px;font-weight:600;color:var(--sp-muted)}
+.card.on .state{color:rgb(var(--sp-tone))}
+.big{margin:0;font-size:24px;font-weight:800;line-height:1;white-space:nowrap;color:var(--sp-text)}
+.btn{min-width:44px;height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--sp-btn-radius);
+  border:1px solid var(--sp-chip-border);background:var(--sp-chip);color:var(--sp-btn-text);font-size:13px;font-weight:700;cursor:pointer}
+.btn:hover:not(:disabled){border-color:rgba(var(--sp-tone),.45)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.active{color:rgb(var(--sp-tone));border-color:rgba(var(--sp-tone),.6);background:rgba(var(--sp-tone),.10)}
+.btn:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:2px}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:32px;padding:0 12px;border-radius:99px;font-size:12px;min-width:0}
+.card[data-style="solid"] .chip{border-radius:6px}
+.sw{position:relative;width:46px;height:28px;flex:none;border-radius:99px;border:0;padding:0;background:var(--sp-track);cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--sp-knob);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s ease}
+.sw.on{background:rgb(var(--sp-tone))}
+.sw.on::after{left:22px;background:var(--sp-knob-on)}
+.card[data-style="solid"] .sw{border-radius:7px}
+.card[data-style="solid"] .sw::after{border-radius:4px}
+.sw:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:2px}
+.slider{display:flex;align-items:center;gap:12px}
+.range{flex:1;min-width:0;height:10px;margin:0;border-radius:99px;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background:linear-gradient(90deg,rgb(var(--sp-tone)) 0 var(--p,0%),var(--sp-track) var(--p,0%) 100%)}
+.card[data-style="solid"] .range{border-radius:4px}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid rgb(var(--sp-tone));box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid rgb(var(--sp-tone))}
+.range:focus-visible{outline:2px solid rgb(var(--sp-tone));outline-offset:4px}
+.pct{min-width:42px;text-align:right;font-size:13px;font-weight:700}
+.lb{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sp-muted)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fact{padding:10px 12px;border-radius:var(--sp-btn-radius);background:var(--sp-chip);border:1px solid var(--sp-chip-border)}
+.fact b{display:block;margin-top:2px;font-size:14px;color:var(--sp-text)}
+.fact span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sp-muted)}
+.chev{flex:none;color:var(--sp-muted);transition:transform .15s ease}
+.chev svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.open .chev{transform:rotate(180deg)}
+.ver{position:absolute;right:12px;bottom:6px;font-size:9px;font-weight:600;color:var(--sp-muted);opacity:.5;pointer-events:none}
+.card[data-density="ultra-compact"] .ver{display:none}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+`;
 
-      let el = root.querySelector("style[data-sp-theme]");
-      if (!el) {
-        el = document.createElement("style");
-        el.setAttribute("data-sp-theme", "");
-        root.appendChild(el);
-      }
-      if (el.textContent !== css) el.textContent = css;
+const PATHS = {
+  bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z",
+  blind: "M4 3h16M5 3v14M19 3v14M5 7h14M5 11h14M5 15h14M12 17v4",
+  thermo: "M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z",
+  snow: "M12 2v20M4 7l16 10M20 7L4 17",
+  flame: "M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z",
+  fan: "M12 12c0-4 1-8 4-8s2 5-4 8zM12 12c4 0 8 1 8 4s-5 2-8-4zM12 12c0 4-1 8-4 8s-2-5 4-8zM12 12c-4 0-8-1-8-4s5-2 8 4z",
+  drop: "M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z",
+  power: "M12 2v10M6.3 6.3a8 8 0 1 0 11.4 0",
+  up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6",
+  stop: "M7 7h10v10H7z",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  awning: "M3 5h18l-2 7H5zM4 5v16",
+  garage: "M3 21V9l9-6 9 6v12M7 21v-8h10v8M7 16h10",
+  plug: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4",
+  tank: "M7 3h10v18H7zM10 7h4M12 11v6",
+};
 
-      this.setAttribute("data-sp-style", style);
-      this.setAttribute("data-sp-mode", mode);
-    }
-  };
+/** Εικονίδιο: όνομα από τα δικά μας, «mdi:…» (ha-icon) ή emoji/κείμενο. */
+export function iconHtml(icon, fallback, escape) {
+  const value = String(icon || "").trim();
+  if (value.startsWith("mdi:") || value.startsWith("hass:")) {
+    return `<ha-icon icon="${escape(value)}"></ha-icon>`;
+  }
+  const key = PATHS[value] ? value : !value ? fallback : null;
+  if (key && PATHS[key]) {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[key]}"></path></svg>`;
+  }
+  return `<span aria-hidden="true">${escape(value)}</span>`;
+}
+
+export function svg(name) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name] || ""}"></path></svg>`;
+}
+
+/** Το <style> κάθε κάρτας: χρώματα + κοινό CSS + τυχόν δικό της. */
+export function styleTag(style, mode, extra = "") {
+  return `<style>${tokens(style, mode)}${BASE_CSS}${extra}</style>`;
 }
