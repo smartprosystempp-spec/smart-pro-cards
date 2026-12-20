@@ -2,9 +2,14 @@
  * Smart Pro Cards — κοινό σύστημα σχεδίασης
  *
  * Κάθε κάρτα δέχεται:
- *   style:   "modern" | "solid"               (προεπιλογή: modern)
- *   mode:    "auto" | "dark" | "light"        (προεπιλογή: auto = ακολουθεί το θέμα του Home Assistant)
+ *   style:   "modern" | "solid"                        (προεπιλογή: modern)
+ *   mode:    "auto" | "night" | "graphite" | "light"   (προεπιλογή: auto = Night ή Light, ανάλογα με το θέμα του Home Assistant)
+ *            ("dark" γίνεται δεκτό ως Night, για συμβατότητα)
+ *   surface: "solid" | "soft-glass" | "glass"          (προεπιλογή: solid)
  *   density: "comfortable" | "compact" | "ultra-compact"
+ *
+ * Τα θέματα Night / Graphite / Light και οι επιφάνειες Solid / Soft Glass / Glass
+ * προέρχονται από την εργασία του Νοεμβρίου 2026 (design/themes.json στα PR #2–#6).
  *
  * Τα χρώματα κατηγορίας (τόνοι):
  *   y φως · b ρολά/ψύξη · o θέρμανση · g ασφάλεια · p ενέργεια/πολυμέσα · t νερό · r προσοχή
@@ -12,19 +17,23 @@
  */
 
 export const STYLES = ["modern", "solid"];
-export const MODES = ["auto", "dark", "light"];
+export const MODES = ["auto", "night", "graphite", "light"];
+export const SURFACES_LIST = ["solid", "soft-glass", "glass"];
+const SURFACE_FX = { solid: { alpha: 1, blur: "0px" }, "soft-glass": { alpha: 0.92, blur: "12px" }, glass: { alpha: 0.84, blur: "20px" } };
 export const DENSITIES = ["comfortable", "compact", "ultra-compact"];
 
 const TONES = {
-  "modern-dark": { y: "255,214,77", b: "73,215,255", o: "255,173,92", g: "61,220,151", p: "194,173,255", t: "79,209,197", r: "255,125,138" },
+  "modern-night": { y: "255,214,77", b: "73,215,255", o: "255,173,92", g: "61,220,151", p: "194,173,255", t: "79,209,197", r: "255,125,138" },
   "modern-light": { y: "154,103,0", b: "10,111,156", o: "178,86,0", g: "18,122,80", p: "91,63,208", t: "13,122,113", r: "184,48,60" },
-  "solid-dark": { accent: "59,142,234", r: "229,72,77" },
+  "modern-graphite": { y: "237,189,114", b: "141,217,234", o: "240,164,106", g: "116,219,174", p: "196,181,253", t: "127,216,207", r: "255,154,154" },
+  "solid-night": { accent: "59,142,234", r: "229,72,77" },
+  "solid-graphite": { accent: "141,217,234", r: "255,154,154" },
   "solid-light": { accent: "29,95,196", r: "198,47,58" },
 };
 
 const SURFACES = {
-  "modern-dark": {
-    surface: "#0d1930",
+  "modern-night": {
+    surface: "#0d1930", surfaceRgb: "13,25,48",
     sheen: "linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))",
     border: "rgba(144,176,220,.18)", text: "#f7fbff", muted: "#91a2b9",
     chip: "rgba(255,255,255,.045)", chipBorder: "rgba(255,255,255,.08)", btnText: "#d8e2ef",
@@ -32,24 +41,41 @@ const SURFACES = {
     shadow: "0 14px 34px rgba(0,0,0,.26)", radius: "22px", tile: "14px", btn: "14px",
     glow: ".15", onBorder: ".38", tileBg: ".16", tileBorder: ".42", tileFg: "tone",
   },
+  "modern-graphite": {
+    surface: "#2a3038", surfaceRgb: "42,48,56",
+    sheen: "linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))",
+    border: "rgba(192,199,207,.22)", text: "#f4f6f8", muted: "#c0c7cf",
+    chip: "rgba(255,255,255,.05)", chipBorder: "rgba(255,255,255,.10)", btnText: "#e6eaee",
+    track: "rgba(255,255,255,.16)", knob: "#e9edf1", knobOn: "#2a3038",
+    shadow: "0 14px 34px rgba(0,0,0,.30)", radius: "22px", tile: "14px", btn: "14px",
+    glow: ".13", onBorder: ".40", tileBg: ".16", tileBorder: ".42", tileFg: "tone",
+  },
   "modern-light": {
-    surface: "#ffffff", sheen: "none",
+    surface: "#ffffff", surfaceRgb: "255,255,255", sheen: "none",
     border: "rgba(16,36,64,.10)", text: "#0f1f33", muted: "#5b6b80",
     chip: "#f1f5fa", chipBorder: "rgba(16,36,64,.08)", btnText: "#0f1f33",
     track: "#dbe3ee", knob: "#ffffff", knobOn: "#ffffff",
     shadow: "0 8px 22px rgba(16,36,64,.08)", radius: "22px", tile: "14px", btn: "14px",
     glow: ".10", onBorder: ".45", tileBg: ".13", tileBorder: ".42", tileFg: "tone",
   },
-  "solid-dark": {
-    surface: "#151b23", sheen: "none",
+  "solid-night": {
+    surface: "#151b23", surfaceRgb: "21,27,35", sheen: "none",
     border: "#2a3441", text: "#e8edf3", muted: "#9aa7b5",
     chip: "transparent", chipBorder: "#2a3441", btnText: "#e8edf3",
     track: "#2a3441", knob: "#e8edf3", knobOn: "#ffffff",
     shadow: "none", radius: "10px", tile: "8px", btn: "8px",
     glow: "0", onBorder: "1", tileBg: "1", tileBorder: "1", tileFg: "#ffffff",
   },
+  "solid-graphite": {
+    surface: "#2a3038", surfaceRgb: "42,48,56", sheen: "none",
+    border: "#4a535e", text: "#f4f6f8", muted: "#c0c7cf",
+    chip: "transparent", chipBorder: "#4a535e", btnText: "#f4f6f8",
+    track: "#4a535e", knob: "#f4f6f8", knobOn: "#1b2026",
+    shadow: "none", radius: "10px", tile: "8px", btn: "8px",
+    glow: "0", onBorder: "1", tileBg: "1", tileBorder: "1", tileFg: "#1b2026",
+  },
   "solid-light": {
-    surface: "#f7f9fb", sheen: "none",
+    surface: "#f7f9fb", surfaceRgb: "247,249,251", sheen: "none",
     border: "#c3ccd8", text: "#111827", muted: "#4b5563",
     chip: "transparent", chipBorder: "#c3ccd8", btnText: "#111827",
     track: "#c9d1db", knob: "#ffffff", knobOn: "#ffffff",
@@ -65,29 +91,32 @@ function defaults() {
 export function resolveTheme(config, hass) {
   const d = defaults();
   const style = STYLES.includes(config?.style) ? config.style : STYLES.includes(d.style) ? d.style : "modern";
-  let mode = MODES.includes(config?.mode) ? config.mode : MODES.includes(d.mode) ? d.mode : "auto";
+  const norm = (m) => (m === "dark" ? "night" : m);
+  let mode = MODES.includes(norm(config?.mode)) ? norm(config.mode) : MODES.includes(norm(d.mode)) ? norm(d.mode) : "auto";
   if (mode === "auto") {
-    mode = hass?.themes?.darkMode === false ? "light" : "dark";
+    mode = hass?.themes?.darkMode === false ? "light" : "night";
   }
+  const surface = SURFACES_LIST.includes(config?.surface) ? config.surface : SURFACES_LIST.includes(d.surface) ? d.surface : "solid";
   const density = DENSITIES.includes(config?.density) ? config.density : "compact";
-  return { style, mode, density };
+  return { style, mode, surface, density };
 }
 
 /** Τιμή RGB ενός τόνου για τον συνδυασμό στυλ/εμφάνισης. */
 export function toneRgb(tone, style, mode) {
-  const t = TONES[`${style}-${mode}`] || TONES["modern-dark"];
+  const t = TONES[`${style}-${mode}`] || TONES["modern-night"];
   if (tone === "r") return t.r;
   return t.accent || t[tone] || t.b;
 }
 
 const tokenCache = new Map();
 
-export function tokens(style, mode) {
-  const key = `${style}-${mode}`;
+export function tokens(style, mode, surface = "solid") {
+  const key = `${style}-${mode}-${surface}`;
   if (tokenCache.has(key)) return tokenCache.get(key);
-  const s = SURFACES[key] || SURFACES["modern-dark"];
+  const s = SURFACES[`${style}-${mode}`] || SURFACES["modern-night"];
+  const fx = SURFACE_FX[surface] || SURFACE_FX.solid;
   const css = `:host{
---sp-surface:${s.surface};--sp-sheen:${s.sheen};--sp-border:${s.border};--sp-text:${s.text};--sp-muted:${s.muted};
+--sp-surface:rgba(${s.surfaceRgb},${fx.alpha});--sp-surface-solid:${s.surface};--sp-blur:${fx.blur};--sp-sheen:${s.sheen};--sp-border:${s.border};--sp-text:${s.text};--sp-muted:${s.muted};
 --sp-chip:${s.chip};--sp-chip-border:${s.chipBorder};--sp-btn-text:${s.btnText};--sp-track:${s.track};
 --sp-knob:${s.knob};--sp-knob-on:${s.knobOn};--sp-shadow:${s.shadow};--sp-radius:${s.radius};--sp-tile-radius:${s.tile};--sp-btn-radius:${s.btn};
 --sp-glow:${s.glow};--sp-on-border:${s.onBorder};--sp-tile-bg:${s.tileBg};--sp-tile-border:${s.tileBorder};
@@ -100,12 +129,15 @@ export function tokens(style, mode) {
 
 /** Κοινό CSS όλων των καρτών. Ο τόνος ορίζεται με --sp-tone (R,G,B) στην κάρτα. */
 export const BASE_CSS = `
-:host{display:block;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:host{display:block;container-type:inline-size;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 button{font:inherit}
 .card{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--sp-border);border-radius:var(--sp-radius);
   background:var(--sp-sheen),var(--sp-surface);box-shadow:var(--sp-shadow);color:var(--sp-text);
   transition:border-color .15s ease,background .15s ease}
+.card{-webkit-backdrop-filter:blur(var(--sp-blur));backdrop-filter:blur(var(--sp-blur))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:host{--sp-surface:var(--sp-surface-solid)}}
+@media (prefers-reduced-transparency: reduce),(prefers-contrast: more){:host{--sp-surface:var(--sp-surface-solid)}.card{backdrop-filter:none;-webkit-backdrop-filter:none}}
 .card.on{border-color:rgba(var(--sp-tone),var(--sp-on-border));
   background:radial-gradient(130% 100% at 0 0,rgba(var(--sp-tone),var(--sp-glow)),transparent 55%),var(--sp-surface)}
 .card.alert{--sp-tone:var(--sp-alert)}
@@ -167,6 +199,8 @@ button{font:inherit}
 .ver{position:absolute;right:12px;bottom:6px;font-size:9px;font-weight:600;color:var(--sp-muted);opacity:.5;pointer-events:none}
 .card[data-density="ultra-compact"] .ver{display:none}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+@container (max-width: 260px){.card{padding:12px;gap:10px}.tile{width:38px;height:38px}.name{font-size:14px}.big{font-size:20px}.btn{min-width:40px;padding:0 8px}.chip{padding:0 9px}}
+@container (min-width: 520px){.card[data-density="compact"]{padding:18px}}
 `;
 
 const PATHS = {
@@ -207,6 +241,6 @@ export function svg(name) {
 }
 
 /** Το <style> κάθε κάρτας: χρώματα + κοινό CSS + τυχόν δικό της. */
-export function styleTag(style, mode, extra = "") {
-  return `<style>${tokens(style, mode)}${BASE_CSS}${extra}</style>`;
+export function styleTag(theme, extra = "") {
+  return `<style>${tokens(theme.style, theme.mode, theme.surface)}${BASE_CSS}${extra}</style>`;
 }
