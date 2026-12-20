@@ -1,14 +1,17 @@
 name: Build
 
-# Φτιάχνει το dist/smart-pro-cards.js από τον φάκελο src/
-# σε κάθε αλλαγή στο main, και το επισυνάπτει σε κάθε νέο release.
+# Φτιάχνει το dist/smart-pro-cards.js από τον φάκελο src/, τρέχει τα τεστ,
+# το αποθηκεύει στο main σε κάθε αλλαγή και το επισυνάπτει σε κάθε νέο release.
+# Στα pull requests τρέχει μόνο build και τεστ.
 
 on:
   push:
     branches: [main]
     paths:
       - "src/**"
+      - "tests/**"
       - "package.json"
+  pull_request:
   release:
     types: [published]
   workflow_dispatch:
@@ -32,8 +35,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Τεστ
+        run: npm test
+
       - name: Αποθήκευση του dist στο main
-        if: github.event_name != 'release'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
           if [ -n "$(git status --porcelain dist)" ]; then
             git config user.name "github-actions[bot]"
