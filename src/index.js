@@ -5,7 +5,7 @@
  * Πηγαίος κώδικας: src/  ·  Τελικό αρχείο: dist/smart-pro-cards.js
  */
 import { VERSION } from "./core/version.js";
-import { STYLES, MODES, DENSITIES } from "./core/theme.js";
+import { STYLES, MODES, DENSITIES, SURFACES_LIST } from "./core/theme.js";
 import { SmartProLightCard } from "./cards/light.js";
 import { SmartProCoverCard } from "./cards/cover.js";
 import { SmartProThermostatCard } from "./cards/thermostat.js";
@@ -56,6 +56,7 @@ window.SmartProCards = {
   styles: STYLES,
   modes: MODES,
   densities: DENSITIES,
+  surfaces: SURFACES_LIST,
   cards: CARDS.map((c) => c.type),
   defaults: previous.defaults || {},
 };

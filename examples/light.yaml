@@ -1,0 +1,7 @@
+type: custom:smart-pro-light-card
+entity: light.saloni
+name: Φως σαλονιού
+style: modern        # modern | solid
+mode: auto           # auto | night | graphite | light
+surface: solid       # solid | soft-glass | glass
+density: compact     # comfortable | compact | ultra-compact

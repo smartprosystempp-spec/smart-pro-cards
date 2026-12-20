@@ -1,0 +1,9 @@
+type: custom:smart-pro-thermostat-card
+entity: climate.saloni
+name: Θερμοστάτης σαλονιού
+show_humidity: true
+show_presets: true
+style: modern
+mode: auto
+surface: solid
+density: compact

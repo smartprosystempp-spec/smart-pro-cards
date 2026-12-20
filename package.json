@@ -4,9 +4,12 @@
   "private": true,
   "description": "Smart Pro Cards — κάρτες Home Assistant",
   "scripts": {
-    "build": "esbuild src/index.js --bundle --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! Smart Pro Cards — https://github.com/smartprosystempp-spec/smart-pro-cards */\" --outfile=dist/smart-pro-cards.js"
+    "build": "esbuild src/index.js --bundle --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! Smart Pro Cards — https://github.com/smartprosystempp-spec/smart-pro-cards */\" --outfile=dist/smart-pro-cards.js",
+    "test": "node tests/legacy.test.cjs && node tests/theme-contrast.test.mjs && node tests/cards.test.cjs"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
-  }
+    "esbuild": "^0.24.0",
+    "jsdom": "^25.0.1"
+  },
+  "type": "module"
 }

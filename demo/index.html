@@ -10,15 +10,16 @@
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, sans-serif; transition: background .2s, color .2s; }
-  body[data-bg="modern-dark"] { background: radial-gradient(900px 500px at 10% 0, #12284a, transparent 70%), #060e1b; color: #f7fbff; }
-  body[data-bg="modern-light"] { background: #eaf0f7; color: #0f1f33; }
-  body[data-bg="solid-dark"] { background: #0b0f14; color: #e8edf3; }
-  body[data-bg="solid-light"] { background: #e1e7ef; color: #111827; }
+  body[data-bg="night"] { background: radial-gradient(900px 500px at 10% 0, #12284a, transparent 70%), #060e1b; color: #f7fbff; }
+  body[data-bg="graphite"] { background: radial-gradient(900px 500px at 10% 0, #2b323b, transparent 70%), #1b2026; color: #f4f6f8; }
+  body[data-bg="light"] { background: #e6ecf3; color: #0f1f33; }
+  body[data-wall="aurora"][data-bg="night"], body[data-wall="aurora"][data-bg="graphite"] { background: radial-gradient(600px 400px at 15% 20%, rgba(73,215,255,.55), transparent 70%), radial-gradient(700px 500px at 85% 30%, rgba(180,120,255,.55), transparent 70%), radial-gradient(600px 500px at 50% 95%, rgba(61,220,151,.45), transparent 70%), #0b1220; background-attachment: fixed; }
+  body[data-wall="aurora"][data-bg="light"] { background: radial-gradient(600px 400px at 15% 20%, rgba(73,215,255,.45), transparent 70%), radial-gradient(700px 500px at 85% 30%, rgba(255,170,90,.45), transparent 70%), radial-gradient(600px 500px at 50% 95%, rgba(61,220,151,.35), transparent 70%), #eef3f8; background-attachment: fixed; }
   header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 14px 24px; background: rgba(0,0,0,.25); backdrop-filter: blur(10px); }
-  body[data-bg$="light"] header { background: rgba(255,255,255,.7); }
+  body[data-bg="light"] header { background: rgba(255,255,255,.7); }
   h1 { margin: 0; font-size: 18px; font-weight: 800; }
   h1 small { font-weight: 600; opacity: .65; margin-left: 8px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: flex-end; }
   .group { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
   .group span { opacity: .7; margin-right: 2px; }
   .group button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(128,140,160,.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -29,12 +30,14 @@
   .log { font-size: 12px; opacity: .7; min-height: 18px; }
 </style>
 </head>
-<body data-bg="modern-dark">
+<body data-bg="night" data-wall="plain">
 <header>
   <h1>Smart Pro Cards <small id="ver"></small></h1>
   <div class="controls">
     <div class="group" role="group" aria-label="Στυλ"><span>Στυλ</span><button data-k="style" data-v="modern">Μοντέρνο</button><button data-k="style" data-v="solid">Στιβαρό</button></div>
-    <div class="group" role="group" aria-label="Εμφάνιση"><span>Εμφάνιση</span><button data-k="mode" data-v="dark">Dark</button><button data-k="mode" data-v="light">Light</button></div>
+    <div class="group" role="group" aria-label="Χρώματα"><span>Χρώματα</span><button data-k="mode" data-v="night">Night</button><button data-k="mode" data-v="graphite">Graphite</button><button data-k="mode" data-v="light">Light</button></div>
+    <div class="group" role="group" aria-label="Επιφάνεια"><span>Επιφάνεια</span><button data-k="surface" data-v="solid">Solid</button><button data-k="surface" data-v="soft-glass">Soft Glass</button><button data-k="surface" data-v="glass">Glass</button></div>
+    <div class="group" role="group" aria-label="Φόντο"><span>Φόντο</span><button data-k="wall" data-v="plain">Απλό</button><button data-k="wall" data-v="aurora">Ταπετσαρία</button></div>
     <div class="group" role="group" aria-label="Μέγεθος"><span>Μέγεθος</span><button data-k="density" data-v="comfortable">Άνετο</button><button data-k="density" data-v="compact">Κανονικό</button><button data-k="density" data-v="ultra-compact">Μικρό</button></div>
   </div>
 </header>
@@ -69,7 +72,7 @@
     "climate.saloni": { state: "cool", attributes: { friendly_name: "Κλιματιστικό σαλονιού", hvac_modes: ["off","heat","cool","auto"], preset_modes: ["none","eco","comfort"], preset_mode: "none", current_temperature: 23.1, temperature: 22, current_humidity: 48, hvac_action: "cooling", min_temp: 16, max_temp: 30, target_temp_step: 0.5 } },
     "climate.ypno": { state: "heat", attributes: { friendly_name: "Θερμοστάτης υπνοδωματίου", hvac_modes: ["off","heat"], current_temperature: 19.4, temperature: 21, hvac_action: "heating", min_temp: 5, max_temp: 30, target_temp_step: 0.5 } }
   };
-  const settings = { style: "modern", mode: "dark", density: "compact" };
+  const settings = { style: "modern", mode: "night", surface: "solid", density: "compact", wall: "plain" };
   const cards = [];
 
   function hass() {
@@ -112,13 +115,14 @@
     for (const [grid, tag, cfg] of defs) {
       const el = document.createElement(tag);
       el._grid = grid;
-      el.setConfig({ ...cfg, style: settings.style, mode: settings.mode, density: settings.density });
+      el.setConfig({ ...cfg, style: settings.style, mode: settings.mode, surface: settings.surface, density: settings.density });
       document.getElementById(grid).appendChild(el);
       cards.push(el);
     }
     push();
-    document.body.dataset.bg = settings.style + "-" + settings.mode;
-    document.documentElement.style.colorScheme = settings.mode;
+    document.body.dataset.bg = settings.mode;
+    document.body.dataset.wall = settings.wall;
+    document.documentElement.style.colorScheme = settings.mode === "light" ? "light" : "dark";
     document.querySelectorAll(".group button").forEach((b) => b.setAttribute("aria-pressed", String(settings[b.dataset.k] === b.dataset.v)));
   }
 

@@ -694,7 +694,8 @@ export class SmartProThermostatCard extends HTMLElement {
       return;
     }
 
-    const { style, mode: themeMode, density } = resolveTheme(this._config, this._hass);
+    const theme = resolveTheme(this._config, this._hass);
+    const { style, mode: themeMode, density } = theme;
     const unavailable = this._isUnavailable();
     const hasSource = this._isHelperMode()
       ? Boolean(this._state(this._config.current_temperature_entity))
@@ -738,9 +739,9 @@ export class SmartProThermostatCard extends HTMLElement {
     if (this._config.eco_pause_entity) facts.push(["Eco Pause", ecoPauseIsOn ? "Ενεργό" : "Ανενεργό"]);
 
     this.shadowRoot.innerHTML = `
-      ${styleTag(style, themeMode, ".target{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-btn-radius);background:rgba(var(--sp-tone),.08);font-size:17px;font-weight:800;color:var(--sp-text)}")}
+      ${styleTag(theme, ".target{flex:1;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--sp-btn-radius);background:rgba(var(--sp-tone),.08);font-size:17px;font-weight:800;color:var(--sp-text)}")}
       <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
-        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        style="--sp-tone:${tone}" data-style="${style}" data-mode="${themeMode}" data-surface="${theme.surface}" data-density="${density}">
         <div class="row head" role="button" tabindex="${unavailable ? "-1" : "0"}" aria-expanded="${expanded}"
           aria-label="${expanded ? "Λιγότερα" : "Περισσότερα"}: ${e(name)}">
           <div class="tile">${iconHtml(this._config.icon, autoIcon, e)}</div>

@@ -1,0 +1,15 @@
+type: custom:smart-pro-cover-card
+entity: cover.saloni
+name: Ρολό σαλονιού
+expanded: true       # ξεκινά με ανοιχτά χειριστήρια
+style: modern
+mode: auto
+surface: solid
+density: compact
+
+# Με helpers αντί για cover.*:
+# type: custom:smart-pro-cover-card
+# name: Ρολό δοκιμής
+# position_entity: input_number.rolo_thesi
+# target_entity: input_number.rolo_stoxos
+# status_entity: input_select.rolo_katastasi

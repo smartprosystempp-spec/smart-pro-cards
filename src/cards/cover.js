@@ -348,7 +348,8 @@ export class SmartProCoverCard extends HTMLElement {
       this._expanded = Boolean(this._config.expanded);
     }
 
-    const { style, mode, density } = resolveTheme(this._config, this._hass);
+    const theme = resolveTheme(this._config, this._hass);
+    const { style, mode, density } = theme;
     const unavailable = this._isUnavailable();
     const position = this._position();
     const targetPosition = this._targetPosition();
@@ -384,9 +385,9 @@ export class SmartProCoverCard extends HTMLElement {
     }
 
     this.shadowRoot.innerHTML = `
-      ${styleTag(style, mode)}
+      ${styleTag(theme)}
       <div class="card ${isOn ? "on" : ""} ${unavailable ? "unavailable" : ""} ${expanded ? "open" : ""}"
-        style="--sp-tone:${tone}" data-style="${style}" data-density="${density}">
+        style="--sp-tone:${tone}" data-style="${style}" data-mode="${mode}" data-surface="${theme.surface}" data-density="${density}">
         <div class="row">
           <div class="row head" style="flex:1" role="button" tabindex="${unavailable ? "-1" : "0"}"
             aria-expanded="${expanded}" aria-label="${expanded ? "Κλείσιμο" : "Άνοιγμα"} χειριστηρίων: ${this._escape(name)}">
