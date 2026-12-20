@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Pro Cards · Σελίδα δοκιμών</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; transition: background .2s, color .2s; }
+  body[data-bg="modern-dark"] { background: radial-gradient(900px 500px at 10% 0, #12284a, transparent 70%), #060e1b; color: #f7fbff; }
+  body[data-bg="modern-light"] { background: #eaf0f7; color: #0f1f33; }
+  body[data-bg="solid-dark"] { background: #0b0f14; color: #e8edf3; }
+  body[data-bg="solid-light"] { background: #e1e7ef; color: #111827; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 14px 24px; background: rgba(0,0,0,.25); backdrop-filter: blur(10px); }
+  body[data-bg$="light"] header { background: rgba(255,255,255,.7); }
+  h1 { margin: 0; font-size: 18px; font-weight: 800; }
+  h1 small { font-weight: 600; opacity: .65; margin-left: 8px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; }
+  .group { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .group span { opacity: .7; margin-right: 2px; }
+  .group button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(128,140,160,.35); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .group button[aria-pressed="true"] { background: #1d5fc4; border-color: #1d5fc4; color: #fff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+  h2 { margin: 0 0 12px; font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .log { font-size: 12px; opacity: .7; min-height: 18px; }
+</style>
+</head>
+<body data-bg="modern-dark">
+<header>
+  <h1>Smart Pro Cards <small id="ver"></small></h1>
+  <div class="controls">
+    <div class="group" role="group" aria-label="Στυλ"><span>Στυλ</span><button data-k="style" data-v="modern">Μοντέρνο</button><button data-k="style" data-v="solid">Στιβαρό</button></div>
+    <div class="group" role="group" aria-label="Εμφάνιση"><span>Εμφάνιση</span><button data-k="mode" data-v="dark">Dark</button><button data-k="mode" data-v="light">Light</button></div>
+    <div class="group" role="group" aria-label="Μέγεθος"><span>Μέγεθος</span><button data-k="density" data-v="comfortable">Άνετο</button><button data-k="density" data-v="compact">Κανονικό</button><button data-k="density" data-v="ultra-compact">Μικρό</button></div>
+  </div>
+</header>
+<main>
+  <p class="log" id="log">Οι κάρτες τρέχουν με δοκιμαστικά δεδομένα, χωρίς Home Assistant.</p>
+  <section><h2>Φωτισμός</h2><div class="grid" id="g-light"></div></section>
+  <section><h2>Ρολά</h2><div class="grid" id="g-cover"></div></section>
+  <section><h2>Κλίμα</h2><div class="grid" id="g-climate"></div></section>
+</main>
+<script>
+  // Απλή αντικατάσταση του <ha-icon> για χρήση εκτός Home Assistant.
+  const MDI = {"mdi:chevron-down":"M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z","mdi:chevron-left":"M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z","mdi:chevron-right":"M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z","mdi:stop":"M18,18H6V6H18V18Z","mdi:thermostat":"M16.95,16.95L14.83,14.83C15.55,14.1 16,13.1 16,12C16,11.26 15.79,10.57 15.43,10L17.6,7.81C18.5,9 19,10.43 19,12C19,13.93 18.22,15.68 16.95,16.95M12,5C13.57,5 15,5.5 16.19,6.4L14,8.56C13.43,8.21 12.74,8 12,8A4,4 0 0,0 8,12C8,13.1 8.45,14.1 9.17,14.83L7.05,16.95C5.78,15.68 5,13.93 5,12A7,7 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z","mdi:window-shutter":"M3 4H21V8H19V20H17V8H7V20H5V8H3V4M8 9H16V11H8V9M8 12H16V14H8V12M8 15H16V17H8V15M8 18H16V20H8V18Z","mdi:fire":"M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z","mdi:snowflake":"M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z","mdi:power":"M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13","mdi:leaf":"M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z","mdi:home-outline":"M12 5.69L17 10.19V18H15V12H9V18H7V10.19L12 5.69M12 3L2 12H5V20H11V14H13V20H19V12H22","mdi:chevron-up":"M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z"}
+;
+  customElements.define("ha-icon", class extends HTMLElement {
+    static get observedAttributes() { return ["icon"]; }
+    connectedCallback() { this.draw(); }
+    attributeChangedCallback() { this.draw(); }
+    draw() {
+      const d = MDI[this.getAttribute("icon")] || "";
+      this.innerHTML = '<svg viewBox="0 0 24 24" style="display:block;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)" aria-hidden="true"><path fill="currentColor" d="' + d + '"></path></svg>';
+    }
+  });
+</script>
+<script src="../dist/smart-pro-cards.js"></script>
+<script>
+  const states = {
+    "light.saloni": { state: "on", attributes: { friendly_name: "Φως σαλονιού", supported_color_modes: ["onoff"] } },
+    "light.dimmer": { state: "on", attributes: { friendly_name: "Dimmer τραπεζαρίας", supported_color_modes: ["brightness"], brightness: 158 } },
+    "switch.exterior": { state: "off", attributes: { friendly_name: "Εξωτερικό φως" } },
+    "cover.saloni": { state: "open", attributes: { friendly_name: "Ρολό σαλονιού", current_position: 72, supported_features: 15 } },
+    "cover.ypnodomatio": { state: "closed", attributes: { friendly_name: "Ρολό υπνοδωματίου", current_position: 0, supported_features: 15 } },
+    "climate.saloni": { state: "cool", attributes: { friendly_name: "Κλιματιστικό σαλονιού", hvac_modes: ["off","heat","cool","auto"], preset_modes: ["none","eco","comfort"], preset_mode: "none", current_temperature: 23.1, temperature: 22, current_humidity: 48, hvac_action: "cooling", min_temp: 16, max_temp: 30, target_temp_step: 0.5 } },
+    "climate.ypno": { state: "heat", attributes: { friendly_name: "Θερμοστάτης υπνοδωματίου", hvac_modes: ["off","heat"], current_temperature: 19.4, temperature: 21, hvac_action: "heating", min_temp: 5, max_temp: 30, target_temp_step: 0.5 } }
+  };
+  const settings = { style: "modern", mode: "dark", density: "compact" };
+  const cards = [];
+
+  function hass() {
+    return {
+      themes: { darkMode: settings.mode !== "light" },
+      states: JSON.parse(JSON.stringify(states)),
+      callService(domain, service, data) {
+        document.getElementById("log").textContent = "Εντολή: " + domain + "." + service + " " + JSON.stringify(data);
+        for (const id of [].concat(data.entity_id || [])) {
+          const e = states[id]; if (!e) continue;
+          if (service === "toggle") e.state = e.state === "on" ? "off" : "on";
+          if (service === "turn_on") { e.state = "on"; if (data.brightness_pct != null) e.attributes.brightness = Math.round(data.brightness_pct * 2.55); }
+          if (service === "turn_off") e.state = "off";
+          if (service === "set_cover_position") { e.attributes.current_position = data.position; e.state = data.position > 0 ? "open" : "closed"; }
+          if (service === "open_cover") { e.attributes.current_position = 100; e.state = "open"; }
+          if (service === "close_cover") { e.attributes.current_position = 0; e.state = "closed"; }
+          if (service === "set_temperature") e.attributes.temperature = data.temperature;
+          if (service === "set_hvac_mode") e.state = data.hvac_mode;
+          if (service === "set_preset_mode") e.attributes.preset_mode = data.preset_mode;
+        }
+        push();
+      }
+    };
+  }
+  function push() { const h = hass(); cards.forEach((c) => { c.hass = h; }); }
+
+  const defs = [
+    ["g-light", "smart-pro-light-card", { entity: "light.saloni", icon: "💡" }],
+    ["g-light", "smart-pro-light-card", { entity: "light.dimmer", icon: "✨" }],
+    ["g-light", "smart-pro-light-card", { entity: "switch.exterior", icon: "🏡" }],
+    ["g-cover", "smart-pro-cover-card", { entity: "cover.saloni" }],
+    ["g-cover", "smart-pro-cover-card", { entity: "cover.ypnodomatio" }],
+    ["g-climate", "smart-pro-thermostat-card", { entity: "climate.saloni" }],
+    ["g-climate", "smart-pro-thermostat-card", { entity: "climate.ypno" }]
+  ];
+
+  function build() {
+    cards.length = 0;
+    document.querySelectorAll(".grid").forEach((g) => { g.innerHTML = ""; });
+    for (const [grid, tag, cfg] of defs) {
+      const el = document.createElement(tag);
+      el._grid = grid;
+      el.setConfig({ ...cfg, style: settings.style, mode: settings.mode, density: settings.density });
+      document.getElementById(grid).appendChild(el);
+      cards.push(el);
+    }
+    push();
+    document.body.dataset.bg = settings.style + "-" + settings.mode;
+    document.documentElement.style.colorScheme = settings.mode;
+    document.querySelectorAll(".group button").forEach((b) => b.setAttribute("aria-pressed", String(settings[b.dataset.k] === b.dataset.v)));
+  }
+
+  document.querySelectorAll(".group button").forEach((b) => b.addEventListener("click", () => { settings[b.dataset.k] = b.dataset.v; build(); }));
+  document.getElementById("ver").textContent = window.SmartProCards ? "v" + window.SmartProCards.version : "";
+  build();
+</script>
+</body>
+</html>
