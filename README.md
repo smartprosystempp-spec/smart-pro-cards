@@ -24,8 +24,10 @@
 | Ρύθμιση | Τιμές | Προεπιλογή |
 | --- | --- | --- |
 | `style` | `modern`, `solid` | `modern` |
-| `mode` | `auto`, `dark`, `light` | `auto` (ακολουθεί το θέμα του Home Assistant) |
+| `mode` | `auto`, `night`, `graphite`, `light` | `auto` (Night ή Light, ανάλογα με το θέμα του Home Assistant) |
+| `surface` | `solid`, `soft-glass`, `glass` | `solid` |
 | `density` | `comfortable`, `compact`, `ultra-compact` | `compact` |
+| `icon` | όνομα `mdi:…` ή emoji | εικονίδιο της κάρτας |
 
 Παράδειγμα:
 
@@ -33,12 +35,16 @@
 type: custom:smart-pro-light-card
 entity: light.saloni
 style: solid
-mode: auto
-density: compact
+mode: graphite
+surface: soft-glass
 ```
+
+Περισσότερα παραδείγματα στον φάκελο `examples/`.
 
 ## Για όσους δουλεύουν στον κώδικα
 
 - Ο κώδικας βρίσκεται στον φάκελο `src/`. Το `dist/smart-pro-cards.js` φτιάχνεται αυτόματα από το GitHub Actions σε κάθε αλλαγή στο `main`.
-- Τοπικά: `npm install` και μετά `npm run build`.
+- Τοπικά: `npm install`, μετά `npm run build` και `npm test`.
+- Αρχιτεκτονική: `docs/ARCHITECTURE.md` · δοκιμή σε Home Assistant: `docs/TESTING.md`.
+- Η εργασία του Νοεμβρίου 2026 (θέματα Night/Graphite/Light, Glass, πρώτα τεστ) βρίσκεται στο `docs/history/` και ενσωματώθηκε στη νέα δομή.
 - Νέα έκδοση: αλλαγή του αριθμού στα `src/core/version.js` και `package.json`, και μετά δημιουργία release (π.χ. `v0.2.0`).
