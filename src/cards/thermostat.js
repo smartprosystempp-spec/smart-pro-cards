@@ -723,7 +723,7 @@ export class SmartProThermostatCard extends HTMLElement {
           : `${this._actionLabel()} · στόχος ${targetText}`;
 
     const toneLetter = { heat: "o", "heat-idle": "o", cool: "b", "cool-idle": "b", dry: "p", fan: "t" }[toneKey] || "b";
-    const tone = toneRgb(toneLetter, style, themeMode);
+    const tone = toneRgb(toneLetter, style, themeMode, theme);
     const isOn = Boolean(mode) && mode !== "off" && !unavailable;
     const autoIcon = { heat: "flame", "heat-idle": "flame", cool: "snow", "cool-idle": "snow", dry: "drop", fan: "fan" }[toneKey] || "thermo";
     const compact = density === "ultra-compact";
