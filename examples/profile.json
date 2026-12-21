@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "preset": "warm-home",
+  "appearance": {
+    "style": "modern",
+    "mode": "light",
+    "surface": "solid",
+    "accent": "amber",
+    "coloring": "single",
+    "intensity": "strong",
+    "corners": "round",
+    "iconShape": "circle",
+    "border": "on"
+  },
+  "functions": {
+    "topbar": "full",
+    "navigation": "bottom",
+    "density": "comfortable",
+    "columns": 3,
+    "ownerName": "Μαρία",
+    "home": {
+      "greeting": true,
+      "timeWeather": true,
+      "summary": true,
+      "favorites": true,
+      "scenes": true,
+      "alerts": true
+    }
+  },
+  "layout": {
+    "schema": 1,
+    "mode": "auto",
+    "pages": []
+  },
+  "extensions": {}
+}
