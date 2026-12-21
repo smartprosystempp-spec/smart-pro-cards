@@ -305,6 +305,124 @@ button{font:inherit}
     return `<style>${tokens(theme.style, theme.mode, theme.surface)}${BASE_CSS}${extra}</style>`;
   }
 
+  // src/core/profile.js
+  var PROFILE_SCHEMA = 1;
+  var ACCENTS = {
+    cyan: { name: "Smart Pro \u039A\u03C5\u03B1\u03BD\u03CC", night: "73,215,255", light: "0,132,184" },
+    ocean: { name: "\u03A9\u03BA\u03B5\u03B1\u03BD\u03CC\u03C2", night: "108,150,255", light: "44,92,214" },
+    emerald: { name: "\u03A3\u03BC\u03B1\u03C1\u03B1\u03B3\u03B4\u03AF", night: "61,220,151", light: "22,150,96" },
+    amber: { name: "\u039A\u03B5\u03C7\u03C1\u03B9\u03BC\u03C0\u03B1\u03C1\u03AF", night: "255,184,64", light: "190,124,0" },
+    violet: { name: "\u039C\u03C9\u03B2", night: "180,156,255", light: "116,84,214" },
+    coral: { name: "\u039A\u03BF\u03C1\u03B1\u03BB\u03AF", night: "255,128,110", light: "208,70,54" },
+    rose: { name: "\u03A1\u03CC\u03B4\u03B9\u03BD\u03BF", night: "255,122,182", light: "196,46,120" },
+    graphite: { name: "\u0393\u03C1\u03B1\u03C6\u03AF\u03C4\u03B7\u03C2", night: "200,210,225", light: "70,82,100" }
+  };
+  var OPTIONS = {
+    appearance: {
+      style: ["modern", "solid"],
+      mode: ["auto", "night", "graphite", "light"],
+      surface: ["solid", "soft-glass", "glass"],
+      accent: Object.keys(ACCENTS),
+      coloring: ["category", "single"],
+      intensity: ["strong", "mild"],
+      corners: ["soft", "round", "square"],
+      iconShape: ["tile", "circle", "bare"],
+      border: ["on", "off"]
+    },
+    functions: {
+      topbar: ["full", "compact", "none"],
+      navigation: ["bottom", "left", "folders"],
+      density: ["comfortable", "compact", "ultra-compact"],
+      columns: [3, 2, 4]
+    }
+  };
+  var HOME_SECTIONS = ["greeting", "timeWeather", "summary", "favorites", "scenes", "alerts"];
+  var LAYOUT_DEFAULT = { schema: 1, mode: "auto", pages: [] };
+  function defaultProfile() {
+    const pick = (group) => Object.fromEntries(Object.entries(OPTIONS[group]).map(([k, v]) => [k, v[0]]));
+    return {
+      schema: PROFILE_SCHEMA,
+      preset: "smart-pro",
+      appearance: pick("appearance"),
+      functions: {
+        ...pick("functions"),
+        ownerName: "",
+        home: Object.fromEntries(HOME_SECTIONS.map((k) => [k, true]))
+      },
+      layout: structuredCloneSafe(LAYOUT_DEFAULT),
+      extensions: {}
+    };
+  }
+  var PRESETS = {
+    "smart-pro": { name: "Smart Pro", mode: "night", accent: "cyan", coloring: "category", intensity: "strong", corners: "soft", iconShape: "tile", border: "on" },
+    carbon: { name: "Carbon", mode: "night", accent: "graphite", coloring: "single", intensity: "mild", corners: "square", iconShape: "tile", border: "off" },
+    arctic: { name: "Arctic", mode: "light", accent: "ocean", coloring: "single", intensity: "mild", corners: "round", iconShape: "circle", border: "off" },
+    "warm-home": { name: "Warm Home", mode: "light", accent: "amber", coloring: "single", intensity: "strong", corners: "round", iconShape: "circle", border: "on" },
+    forest: { name: "Forest", mode: "night", accent: "emerald", coloring: "single", intensity: "strong", corners: "soft", iconShape: "circle", border: "on" },
+    lavender: { name: "Lavender", mode: "light", accent: "violet", coloring: "single", intensity: "strong", corners: "soft", iconShape: "tile", border: "on" },
+    sunset: { name: "Sunset", mode: "night", accent: "coral", coloring: "single", intensity: "strong", corners: "round", iconShape: "tile", border: "off" },
+    blossom: { name: "Blossom", mode: "light", accent: "rose", coloring: "category", intensity: "mild", corners: "round", iconShape: "bare", border: "on" }
+  };
+  function applyPreset(profile, presetId) {
+    const preset = PRESETS[presetId];
+    const base = normalizeProfile(profile);
+    if (!preset) return base;
+    const { name, ...values } = preset;
+    return normalizeProfile({ ...base, preset: presetId, appearance: { ...base.appearance, ...values } });
+  }
+  function migrateProfile(raw) {
+    const p = isObject(raw) ? { ...raw } : {};
+    let schema = Number.isInteger(p.schema) ? p.schema : 1;
+    p.schema = Math.min(schema, PROFILE_SCHEMA);
+    return p;
+  }
+  function normalizeProfile(raw) {
+    const src = migrateProfile(raw);
+    const def = defaultProfile();
+    const app = isObject(src.appearance) ? src.appearance : {};
+    const fn = isObject(src.functions) ? src.functions : {};
+    const home = isObject(fn.home) ? fn.home : {};
+    const choose = (group, key, value) => {
+      const allowed = OPTIONS[group][key];
+      const v = key === "columns" ? Number(value) : key === "mode" && value === "dark" ? "night" : value;
+      return allowed.includes(v) ? v : allowed[0];
+    };
+    return {
+      schema: PROFILE_SCHEMA,
+      preset: typeof src.preset === "string" && src.preset ? src.preset : def.preset,
+      appearance: Object.fromEntries(Object.keys(OPTIONS.appearance).map((k) => [k, choose("appearance", k, app[k])])),
+      functions: {
+        ...Object.fromEntries(Object.keys(OPTIONS.functions).map((k) => [k, choose("functions", k, fn[k])])),
+        ownerName: typeof fn.ownerName === "string" ? fn.ownerName.trim().slice(0, 40) : "",
+        home: Object.fromEntries(HOME_SECTIONS.map((k) => [k, typeof home[k] === "boolean" ? home[k] : true]))
+      },
+      layout: isObject(src.layout) ? { ...structuredCloneSafe(LAYOUT_DEFAULT), ...structuredCloneSafe(src.layout) } : structuredCloneSafe(LAYOUT_DEFAULT),
+      extensions: isObject(src.extensions) ? structuredCloneSafe(src.extensions) : {}
+    };
+  }
+  function profileToCardConfig(profile) {
+    const p = normalizeProfile(profile);
+    const a = p.appearance;
+    return {
+      style: a.style,
+      mode: a.mode,
+      surface: a.surface,
+      density: p.functions.density,
+      accent: a.accent,
+      coloring: a.coloring,
+      intensity: a.intensity,
+      corners: a.corners,
+      icon_shape: a.iconShape,
+      border: a.border
+    };
+  }
+  function isObject(v) {
+    return v !== null && typeof v === "object" && !Array.isArray(v);
+  }
+  function structuredCloneSafe(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
+
   // src/cards/light.js
   var SmartProLightCard = class extends HTMLElement {
     constructor() {
@@ -1413,7 +1531,18 @@ button{font:inherit}
     densities: DENSITIES,
     surfaces: SURFACES_LIST,
     cards: CARDS.map((c) => c.type),
-    defaults: previous.defaults || {}
+    defaults: previous.defaults || {},
+    profile: {
+      schema: PROFILE_SCHEMA,
+      options: OPTIONS,
+      accents: ACCENTS,
+      presets: PRESETS,
+      homeSections: HOME_SECTIONS,
+      defaults: defaultProfile,
+      normalize: normalizeProfile,
+      applyPreset,
+      toCardConfig: profileToCardConfig
+    }
   };
   console.info(`%c Smart Pro Cards %c ${VERSION} `, "background:#1d5fc4;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px", "background:#151b23;color:#e8edf3;border-radius:0 3px 3px 0;padding:2px 4px");
 })();
