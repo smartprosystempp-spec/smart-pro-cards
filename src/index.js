@@ -6,6 +6,7 @@
  */
 import { VERSION } from "./core/version.js";
 import { STYLES, MODES, DENSITIES, SURFACES_LIST } from "./core/theme.js";
+import * as profile from "./core/profile.js";
 import { SmartProLightCard } from "./cards/light.js";
 import { SmartProCoverCard } from "./cards/cover.js";
 import { SmartProThermostatCard } from "./cards/thermostat.js";
@@ -59,6 +60,17 @@ window.SmartProCards = {
   surfaces: SURFACES_LIST,
   cards: CARDS.map((c) => c.type),
   defaults: previous.defaults || {},
+  profile: {
+    schema: profile.PROFILE_SCHEMA,
+    options: profile.OPTIONS,
+    accents: profile.ACCENTS,
+    presets: profile.PRESETS,
+    homeSections: profile.HOME_SECTIONS,
+    defaults: profile.defaultProfile,
+    normalize: profile.normalizeProfile,
+    applyPreset: profile.applyPreset,
+    toCardConfig: profile.profileToCardConfig,
+  },
 };
 
 console.info(`%c Smart Pro Cards %c ${VERSION} `, "background:#1d5fc4;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px", "background:#151b23;color:#e8edf3;border-radius:0 3px 3px 0;padding:2px 4px");

@@ -5,7 +5,7 @@
   "description": "Smart Pro Cards — κάρτες Home Assistant",
   "scripts": {
     "build": "esbuild src/index.js --bundle --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! Smart Pro Cards — https://github.com/smartprosystempp-spec/smart-pro-cards */\" --outfile=dist/smart-pro-cards.js",
-    "test": "node tests/legacy.test.cjs && node tests/theme-contrast.test.mjs && node tests/cards.test.cjs"
+    "test": "node tests/legacy.test.cjs && node tests/theme-contrast.test.mjs && node tests/cards.test.cjs && node tests/profile.test.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.24.0",
