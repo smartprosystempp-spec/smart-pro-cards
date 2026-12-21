@@ -8,6 +8,14 @@
  *   surface: "solid" | "soft-glass" | "glass"          (προεπιλογή: solid)
  *   density: "comfortable" | "compact" | "ultra-compact"
  *
+ * Επιλογές του Εργαστηρίου εμφάνισης (όλες προαιρετικές· χωρίς αυτές η κάρτα μένει όπως πριν):
+ *   accent:     cyan | ocean | emerald | amber | violet | coral | rose | graphite
+ *   coloring:   "category" (χρώμα ανά κατηγορία) | "single" (ένα χρώμα παντού)
+ *   intensity:  "strong" | "mild"
+ *   corners:    "soft" (όπως ορίζει το στυλ) | "round" | "square"
+ *   icon_shape: "tile" | "circle" | "bare"
+ *   border:     "on" | "off"
+ *
  * Τα θέματα Night / Graphite / Light και οι επιφάνειες Solid / Soft Glass / Glass
  * προέρχονται από την εργασία του Νοεμβρίου 2026 (design/themes.json στα PR #2–#6).
  *
@@ -16,7 +24,17 @@
  * Στο στιβαρό στυλ όλοι οι τόνοι γίνονται ένα χρώμα, εκτός από το κόκκινο της προσοχής.
  */
 
+import { ACCENTS } from "./profile.js";
+
 export const STYLES = ["modern", "solid"];
+export const LOOK = {
+  accent: Object.keys(ACCENTS),
+  coloring: ["category", "single"],
+  intensity: ["strong", "mild"],
+  corners: ["soft", "round", "square"],
+  icon_shape: ["tile", "circle", "bare"],
+  border: ["on", "off"],
+};
 export const MODES = ["auto", "night", "graphite", "light"];
 export const SURFACES_LIST = ["solid", "soft-glass", "glass"];
 const SURFACE_FX = { solid: { alpha: 1, blur: "0px" }, "soft-glass": { alpha: 0.92, blur: "12px" }, glass: { alpha: 0.84, blur: "20px" } };
@@ -98,14 +116,65 @@ export function resolveTheme(config, hass) {
   }
   const surface = SURFACES_LIST.includes(config?.surface) ? config.surface : SURFACES_LIST.includes(d.surface) ? d.surface : "solid";
   const density = DENSITIES.includes(config?.density) ? config.density : "compact";
-  return { style, mode, surface, density };
+  const look = {};
+  for (const [key, allowed] of Object.entries(LOOK)) {
+    const v = config?.[key] ?? d[key];
+    look[key] = allowed.includes(v) ? v : null;
+  }
+  return { style, mode, surface, density, ...look };
 }
 
-/** Τιμή RGB ενός τόνου για τον συνδυασμό στυλ/εμφάνισης. */
-export function toneRgb(tone, style, mode) {
+/** Χρώμα έμφασης (R,G,B) για την εμφάνιση: Night/Graphite παίρνουν τη φωτεινή απόχρωση, Light τη βαθιά. */
+export function accentRgb(accent, mode) {
+  const a = ACCENTS[accent];
+  if (!a) return null;
+  return mode === "light" ? a.light : a.night;
+}
+
+/**
+ * Τιμή RGB ενός τόνου για τον συνδυασμό στυλ/εμφάνισης.
+ * Με accent (εκτός αν coloring="category") ή με coloring="single", όλοι οι τόνοι εκτός της προσοχής
+ * γίνονται το χρώμα έμφασης. Στο στιβαρό στυλ το accent αντικαθιστά πάντα το βασικό του χρώμα.
+ */
+export function toneRgb(tone, style, mode, look = {}) {
   const t = TONES[`${style}-${mode}`] || TONES["modern-night"];
   if (tone === "r") return t.r;
+  const useAccent = (look.accent && (style === "solid" || look.coloring !== "category")) || (look.coloring === "single" && style === "modern");
+  if (useAccent) return accentRgb(look.accent || "cyan", mode);
   return t.accent || t[tone] || t.b;
+}
+
+const relLum = (rgb) => {
+  const c = rgb.split(",").map(Number).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+
+/** CSS για τις επιλογές σχήματος/έντασης. Κενό όταν δεν έχει οριστεί τίποτα (η κάρτα μένει ως είχε). */
+export function lookCss(theme) {
+  const out = [];
+  const host = [];
+  const night = theme.mode !== "light";
+  if (theme.corners === "round") host.push("--sp-radius:28px;--sp-tile-radius:16px;--sp-btn-radius:18px");
+  if (theme.corners === "square") host.push("--sp-radius:8px;--sp-tile-radius:6px;--sp-btn-radius:6px");
+  if (theme.icon_shape === "circle") host.push("--sp-tile-radius:50%");
+  if (theme.intensity === "mild" && theme.style === "modern") host.push("--sp-glow:0;--sp-on-border:.22");
+  if (theme.style === "solid" && theme.accent) {
+    const acc = accentRgb(theme.accent, theme.mode);
+    if (acc) {
+      const l = relLum(acc);
+      const onDark = (l + 0.05) / (relLum("13,21,32") + 0.05), onWhite = 1.05 / (l + 0.05);
+      host.push(`--sp-tile-fg:${onDark > onWhite ? "#0d1520" : "#ffffff"}`);
+    }
+  }
+  if (theme.border === "off") {
+    host.push(`--sp-shadow:${night ? "0 18px 44px rgba(0,0,0,.42)" : "0 12px 30px rgba(16,36,64,.14)"}`);
+    out.push(".card,.card.on{border-color:transparent}");
+  }
+  if (theme.icon_shape === "bare") {
+    out.push(".tile,.card.on .tile{background:transparent;border-color:transparent;width:auto;min-width:28px}.card.on .tile{color:rgb(var(--sp-tone))}");
+  }
+  if (host.length) out.unshift(`:host{${host.join(";")}}`);
+  return out.join("\n");
 }
 
 const tokenCache = new Map();
@@ -242,5 +311,5 @@ export function svg(name) {
 
 /** Το <style> κάθε κάρτας: χρώματα + κοινό CSS + τυχόν δικό της. */
 export function styleTag(theme, extra = "") {
-  return `<style>${tokens(theme.style, theme.mode, theme.surface)}${BASE_CSS}${extra}</style>`;
+  return `<style>${tokens(theme.style, theme.mode, theme.surface)}${BASE_CSS}${lookCss(theme)}${extra}</style>`;
 }
