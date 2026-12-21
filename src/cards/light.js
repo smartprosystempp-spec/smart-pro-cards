@@ -159,7 +159,7 @@ export class SmartProLightCard extends HTMLElement {
         : isOn
           ? dimmable ? `Αναμμένο · ${pct}%` : "Αναμμένο"
           : "Σβηστό";
-    const tone = toneRgb("y", style, mode);
+    const tone = toneRgb("y", style, mode, theme);
     const showSlider = dimmable && density !== "ultra-compact";
 
     this.shadowRoot.innerHTML = `

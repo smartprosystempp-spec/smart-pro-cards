@@ -3,7 +3,8 @@
  * Η ιδέα και η μέθοδος προέρχονται από το tests/theme-contract.cjs του Νοεμβρίου 2026.
  */
 import assert from "node:assert/strict";
-import { tokens, toneRgb } from "../src/core/theme.js";
+import { tokens, toneRgb, lookCss } from "../src/core/theme.js";
+import { ACCENTS } from "../src/core/profile.js";
 
 const lum = (rgb) => {
   const c = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -32,4 +33,21 @@ for (const style of ["modern", "solid"]) {
     count += 1;
   }
 }
+let accents = 0;
+for (const style of ["modern", "solid"]) {
+  for (const mode of ["night", "graphite", "light"]) {
+    const surface = hex(read(tokens(style, mode, "solid"), "surface-solid"));
+    for (const accent of Object.keys(ACCENTS)) {
+      const look = { accent, coloring: "single" };
+      const a = toneRgb("y", style, mode, look).split(",").map(Number);
+      assert(ratio(surface, a) >= 3, `${style}/${mode}: χρώμα ${accent} δυσδιάκριτο (${ratio(surface, a).toFixed(2)})`);
+      if (style === "solid") {
+        const fg = lookCss({ style, mode, accent }).match(/--sp-tile-fg:(#[0-9a-f]{6})/i)[1];
+        assert(ratio(a, hex(fg)) >= 3, `${style}/${mode}: εικονίδιο πάνω σε ${accent} δυσδιάκριτο`);
+      }
+      accents += 1;
+    }
+  }
+}
+console.log(`PASS: χρώματα έμφασης σε ${accents} συνδυασμούς`);
 console.log(`PASS: αναγνωσιμότητα σε ${count} συνδυασμούς στυλ/χρωμάτων`);

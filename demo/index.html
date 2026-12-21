@@ -27,6 +27,9 @@
   main { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 28px; }
   h2 { margin: 0 0 12px; font-size: 15px; font-weight: 800; letter-spacing: .02em; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .look { width: 100%; justify-content: flex-start; padding-top: 10px; border-top: 1px solid rgba(128,140,160,.25); }
+  .group button.dot { width: 30px; min-height: 30px; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+  .group button.dot[aria-pressed="true"] { border-color: currentColor; background: var(--c); }
   .log { font-size: 12px; opacity: .7; min-height: 18px; }
 </style>
 </head>
@@ -40,6 +43,7 @@
     <div class="group" role="group" aria-label="Φόντο"><span>Φόντο</span><button data-k="wall" data-v="plain">Απλό</button><button data-k="wall" data-v="aurora">Ταπετσαρία</button></div>
     <div class="group" role="group" aria-label="Μέγεθος"><span>Μέγεθος</span><button data-k="density" data-v="comfortable">Άνετο</button><button data-k="density" data-v="compact">Κανονικό</button><button data-k="density" data-v="ultra-compact">Μικρό</button></div>
   </div>
+  <div class="controls look" id="look"></div>
 </header>
 <main>
   <p class="log" id="log">Οι κάρτες τρέχουν με δοκιμαστικά δεδομένα, χωρίς Home Assistant.</p>
@@ -72,7 +76,9 @@
     "climate.saloni": { state: "cool", attributes: { friendly_name: "Κλιματιστικό σαλονιού", hvac_modes: ["off","heat","cool","auto"], preset_modes: ["none","eco","comfort"], preset_mode: "none", current_temperature: 23.1, temperature: 22, current_humidity: 48, hvac_action: "cooling", min_temp: 16, max_temp: 30, target_temp_step: 0.5 } },
     "climate.ypno": { state: "heat", attributes: { friendly_name: "Θερμοστάτης υπνοδωματίου", hvac_modes: ["off","heat"], current_temperature: 19.4, temperature: 21, hvac_action: "heating", min_temp: 5, max_temp: 30, target_temp_step: 0.5 } }
   };
-  const settings = { style: "modern", mode: "night", surface: "solid", density: "compact", wall: "plain" };
+  const settings = { style: "modern", mode: "night", surface: "solid", density: "compact", wall: "plain",
+    preset: "", accent: "", coloring: "category", intensity: "strong", corners: "soft", icon_shape: "tile", border: "on" };
+  const LOOK_KEYS = ["accent", "coloring", "intensity", "corners", "icon_shape", "border"];
   const cards = [];
 
   function hass() {
@@ -115,7 +121,9 @@
     for (const [grid, tag, cfg] of defs) {
       const el = document.createElement(tag);
       el._grid = grid;
-      el.setConfig({ ...cfg, style: settings.style, mode: settings.mode, surface: settings.surface, density: settings.density });
+      const look = {};
+      for (const k of LOOK_KEYS) if (settings[k]) look[k] = settings[k];
+      el.setConfig({ ...cfg, style: settings.style, mode: settings.mode, surface: settings.surface, density: settings.density, ...look });
       document.getElementById(grid).appendChild(el);
       cards.push(el);
     }
@@ -126,7 +134,37 @@
     document.querySelectorAll(".group button").forEach((b) => b.setAttribute("aria-pressed", String(settings[b.dataset.k] === b.dataset.v)));
   }
 
-  document.querySelectorAll(".group button").forEach((b) => b.addEventListener("click", () => { settings[b.dataset.k] = b.dataset.v; build(); }));
+  // Δεύτερη σειρά: οι επιλογές του Εργαστηρίου εμφάνισης.
+  (function lookControls() {
+    const P = window.SmartProCards && window.SmartProCards.profile;
+    if (!P) return;
+    const box = document.getElementById("look");
+    const group = (label, key, items, dot) => '<div class="group" role="group" aria-label="' + label + '"><span>' + label + '</span>' +
+      items.map(([v, t, c]) => '<button data-k="' + key + '" data-v="' + v + '"' + (dot ? ' class="dot" title="' + t + '" aria-label="' + t + '" style="--c:rgb(' + c + ');background:rgb(' + c + ')"' : '') + '>' + (dot ? '' : t) + '</button>').join("") + '</div>';
+    box.innerHTML =
+      group("Θέμα", "preset", [["", "—"]].concat(Object.entries(P.presets).map(([k, p]) => [k, p.name]))) +
+      group("Χρώμα", "accent", Object.entries(P.accents).map(([k, a]) => [k, a.name, a.night]), true) +
+      '<div class="group"><button data-k="accent" data-v="">Αρχικό</button></div>' +
+      group("Χρωματισμός", "coloring", [["category", "Ανά κατηγορία"], ["single", "Ένα χρώμα"]]) +
+      group("Ένταση", "intensity", [["strong", "Έντονη"], ["mild", "Ήπια"]]) +
+      group("Γωνίες", "corners", [["soft", "Μαλακές"], ["round", "Στρογγυλές"], ["square", "Τετράγωνες"]]) +
+      group("Εικονίδιο", "icon_shape", [["tile", "Πλακίδιο"], ["circle", "Κύκλος"], ["bare", "Χωρίς φόντο"]]) +
+      group("Περίγραμμα", "border", [["on", "Με"], ["off", "Χωρίς"]]);
+  })();
+
+  document.querySelectorAll(".group button").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.k, v = b.dataset.v;
+    if (k === "preset") {
+      settings.preset = v;
+      const p = v && window.SmartProCards.profile.presets[v];
+      if (p) { settings.mode = p.mode; settings.accent = p.accent; settings.coloring = p.coloring; settings.intensity = p.intensity; settings.corners = p.corners; settings.icon_shape = p.iconShape; settings.border = p.border; }
+      if (!v) Object.assign(settings, { accent: "", coloring: "category", intensity: "strong", corners: "soft", icon_shape: "tile", border: "on" });
+    } else {
+      settings[k] = v;
+      if (LOOK_KEYS.includes(k) || k === "mode") settings.preset = "";
+    }
+    build();
+  }));
   document.getElementById("ver").textContent = window.SmartProCards ? "v" + window.SmartProCards.version : "";
   build();
 </script>

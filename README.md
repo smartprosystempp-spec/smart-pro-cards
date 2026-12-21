@@ -28,6 +28,12 @@
 | `surface` | `solid`, `soft-glass`, `glass` | `solid` |
 | `density` | `comfortable`, `compact`, `ultra-compact` | `compact` |
 | `icon` | όνομα `mdi:…` ή emoji | εικονίδιο της κάρτας |
+| `accent` | `cyan`, `ocean`, `emerald`, `amber`, `violet`, `coral`, `rose`, `graphite` | — (χρώματα κατηγορίας) |
+| `coloring` | `category`, `single` | `single` όταν δοθεί `accent` |
+| `intensity` | `strong`, `mild` | `strong` |
+| `corners` | `soft`, `round`, `square` | `soft` (όπως ορίζει το στυλ) |
+| `icon_shape` | `tile`, `circle`, `bare` | `tile` |
+| `border` | `on`, `off` | `on` |
 
 Παράδειγμα:
 
@@ -37,6 +43,17 @@ entity: light.saloni
 style: solid
 mode: graphite
 surface: soft-glass
+```
+
+Με επιλογές του Εργαστηρίου εμφάνισης:
+
+```yaml
+type: custom:smart-pro-light-card
+entity: light.saloni
+mode: light
+accent: amber
+corners: round
+icon_shape: circle
 ```
 
 Περισσότερα παραδείγματα στον φάκελο `examples/`.

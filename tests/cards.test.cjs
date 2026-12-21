@@ -164,4 +164,32 @@ test('Θέματα: όλοι οι συνδυασμοί στυλ / χρωμάτω
   assert.equal(auto.$('.card').dataset.mode, 'light', 'Το auto πρέπει να ακολουθεί το φωτεινό θέμα του Home Assistant');
 });
 
+test('Εργαστήριο: χρώμα έμφασης, γωνίες, εικονίδιο, περίγραμμα', () => {
+  const win = setup();
+  const on = { 'light.a': { state: 'on', attributes: {} } };
+  const plain = mount(win, 'smart-pro-light-card', { entity: 'light.a', mode: 'night' }, on);
+  assert.equal(plain.$('.card').style.getPropertyValue('--sp-tone'), '255,214,77', 'Χωρίς επιλογές η κάρτα μένει ως είχε');
+  assert(!plain.el.shadowRoot.innerHTML.includes('--sp-radius:28px'));
+  const amber = mount(win, 'smart-pro-light-card', { entity: 'light.a', mode: 'light', accent: 'amber', corners: 'round', icon_shape: 'circle', border: 'off', intensity: 'mild' }, on, false);
+  const html = amber.el.shadowRoot.innerHTML;
+  assert.equal(amber.$('.card').style.getPropertyValue('--sp-tone'), '190,124,0');
+  for (const part of ['--sp-radius:28px', '--sp-tile-radius:50%', '--sp-glow:0', 'border-color:transparent']) assert(html.includes(part), 'Λείπει: ' + part);
+  const cat = mount(win, 'smart-pro-cover-card', { entity: 'cover.a', mode: 'night', accent: 'rose', coloring: 'category' }, { 'cover.a': { state: 'open', attributes: { current_position: 60 } } });
+  assert.equal(cat.$('.card').style.getPropertyValue('--sp-tone'), '73,215,255', 'Με χρωματισμό ανά κατηγορία το ρολό κρατά το δικό του χρώμα');
+  const solid = mount(win, 'smart-pro-thermostat-card', { entity: 'climate.a', style: 'solid', mode: 'night', accent: 'emerald', corners: 'square', icon_shape: 'bare' }, { 'climate.a': { state: 'heat', attributes: { temperature: 21, current_temperature: 20, hvac_modes: ['heat', 'off'], hvac_action: 'heating' } } });
+  assert.equal(solid.$('.card').style.getPropertyValue('--sp-tone'), '61,220,151');
+  assert(solid.el.shadowRoot.innerHTML.includes('--sp-radius:8px'));
+  const bad = mount(win, 'smart-pro-light-card', { entity: 'light.a', mode: 'night', accent: 'neon', corners: 'blob' }, on);
+  assert.equal(bad.$('.card').style.getPropertyValue('--sp-tone'), '255,214,77', 'Άγνωστες τιμές αγνοούνται');
+});
+
+test('Προφίλ → κάρτα: οι ρυθμίσεις του προφίλ εφαρμόζονται', () => {
+  const win = setup();
+  const P = win.SmartProCards.profile;
+  const cfg = P.toCardConfig(P.applyPreset(P.defaults(), 'forest'));
+  const c = mount(win, 'smart-pro-light-card', { entity: 'light.a', ...cfg }, { 'light.a': { state: 'on', attributes: {} } });
+  assert.equal(c.$('.card').style.getPropertyValue('--sp-tone'), '61,220,151');
+  assert(c.el.shadowRoot.innerHTML.includes('--sp-tile-radius:50%'));
+});
+
 console.log(`\n${passed} τεστ πέρασαν.`);

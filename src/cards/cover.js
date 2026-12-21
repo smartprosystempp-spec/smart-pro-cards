@@ -361,7 +361,7 @@ export class SmartProCoverCard extends HTMLElement {
     const name = this._displayName();
     const stateLabel = this._statusLabel(status, position);
     const isOn = moving || (position !== null ? position > 0 : status === "open");
-    const tone = toneRgb("b", style, mode);
+    const tone = toneRgb("b", style, mode, theme);
     const expanded = this._expanded && density !== "ultra-compact";
 
     if (
